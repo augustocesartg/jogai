@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
+import { DicaInstalar } from './components/DicaInstalar'
 import { Mascote } from './components/Mascote'
 import { Curiosidades } from './curiosidades/Curiosidades'
 import { lerConfig } from './games/adivinhai/progresso'
@@ -44,6 +45,8 @@ function Home({ onJogar }: { onJogar: (id: string) => void }) {
           <h1 className="logo">Jogaí</h1>
         </div>
       </header>
+
+      <DicaInstalar />
 
       <Curiosidades />
 
