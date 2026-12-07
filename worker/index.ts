@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers'
 import { criarRng } from '../src/plataforma/rng'
+import { validarEvento } from '../src/plataforma/eventos'
 import { unirVistas } from '../src/plataforma/vistas'
 import {
   ALFABETO_CODIGO,
@@ -14,6 +15,8 @@ import { JOGOS } from './jogos'
 
 interface Env {
   SALA: DurableObjectNamespace<Sala>
+  /** contagem anônima de uso (Workers Analytics Engine); ausente no `wrangler dev` sem a ligação */
+  EVENTOS?: AnalyticsEngineDataset
 }
 
 interface Dados {
@@ -60,6 +63,20 @@ export default {
         if (r.status === 201) return Response.json({ codigo })
       }
       return new Response('Não foi possível criar a sala', { status: 503 })
+    }
+
+    if (url.pathname === '/api/evento' && req.method === 'POST') {
+      // corpo pequeno e só eventos conhecidos: o resto é descartado sem erro
+      const texto = await req.text().catch(() => '')
+      let corpo: unknown = null
+      try {
+        if (texto.length <= 512) corpo = JSON.parse(texto)
+      } catch {
+        /* não é JSON */
+      }
+      const ev = validarEvento(corpo)
+      if (ev) env.EVENTOS?.writeDataPoint({ indexes: [ev.nome], blobs: [ev.nome, ev.detalhe], doubles: [ev.valor] })
+      return new Response(null, { status: 204 })
     }
 
     const m = url.pathname.match(/^\/api\/sala\/([A-Z0-9]+)\/ws$/)

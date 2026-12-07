@@ -2,13 +2,16 @@ import { lazy, Suspense, useState } from 'react'
 import { DicaInstalar } from './components/DicaInstalar'
 import { Mascote } from './components/Mascote'
 import { Curiosidades } from './curiosidades/Curiosidades'
+import { CartaoDesafio } from './games/adivinhai/desafio/CartaoDesafio'
 import { lerConfig } from './games/adivinhai/progresso'
+import { registrar } from './plataforma/metricas'
 
 // cada jogo é um pedaço separado: a home abre leve e o jogo carrega ao entrar (o service worker guarda tudo para o offline)
 const Adivinhai = lazy(() => import('./games/adivinhai/Adivinhai').then((m) => ({ default: m.Adivinhai })))
 const PalavrasCruzadas = lazy(() =>
   import('./games/palavras-cruzadas/PalavrasCruzadas').then((m) => ({ default: m.PalavrasCruzadas })),
 )
+const Desafio = lazy(() => import('./games/adivinhai/desafio/Desafio').then((m) => ({ default: m.Desafio })))
 const Perguntai = lazy(() => import('./games/perguntai/Perguntai').then((m) => ({ default: m.Perguntai })))
 const Online = lazy(() => import('./plataforma/online/Online').then((m) => ({ default: m.Online })))
 
@@ -28,7 +31,16 @@ export default function App() {
   } else if (jogo === 'cruzadas') tela = <PalavrasCruzadas onSair={() => setJogo(null)} />
   else if (jogo === 'adivinhai') tela = <Adivinhai onSair={() => setJogo(null)} />
   else if (jogo === 'perguntai') tela = <Perguntai onSair={() => setJogo(null)} />
-  else tela = <Home onJogar={setJogo} />
+  else if (jogo === 'desafio') tela = <Desafio onSair={() => setJogo(null)} />
+  else
+    tela = (
+      <Home
+        onJogar={(id) => {
+          registrar('jogo', id)
+          setJogo(id)
+        }}
+      />
+    )
 
   return (
     <Suspense fallback={<p className="carregando">Carregando…</p>}>{tela}</Suspense>
@@ -47,6 +59,8 @@ function Home({ onJogar }: { onJogar: (id: string) => void }) {
       </header>
 
       <DicaInstalar />
+
+      <CartaoDesafio onJogar={() => onJogar('desafio')} />
 
       <Curiosidades />
 

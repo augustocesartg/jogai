@@ -283,3 +283,58 @@ button:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; 
   flex: none; width: 32px; height: 32px; border: 2px solid var(--ink); border-radius: 999px; background: #fff;
   color: var(--ink); font-size: 0.85rem; cursor: pointer;
 }
+.dica-instalar-botao {
+  display: block; margin-top: 8px; padding: 7px 18px; font-family: var(--fonte-titulo); font-weight: 600; font-size: 0.95rem;
+  color: #fff; background: var(--ink); border: 0; border-radius: 999px; cursor: pointer;
+}
+.dica-instalar-botao:active { transform: translate(1px, 2px); }
+
+/* ===== desafio do dia ===== */
+.curio-tag.amarela { background: var(--y-soft); }
+.cartao-desafio {
+  display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; cursor: pointer; margin: 6px 0 10px;
+  background: var(--v); color: #fff; border: var(--borda-grossa); border-radius: 20px; box-shadow: var(--sombra); padding: 12px 14px;
+}
+.cartao-desafio:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+.cartao-desafio strong { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.25rem; }
+.cartao-desafio small { font-size: 0.88rem; line-height: 1.35; }
+.desafio-rotulo { font-family: var(--fonte-titulo); font-weight: 600; font-size: 0.8rem; }
+.desafio-chamada {
+  align-self: stretch; text-align: center; margin-top: 6px; padding: 8px; font-family: var(--fonte-titulo); font-weight: 600;
+  background: var(--y); color: var(--ink); border: var(--borda-grossa); border-radius: 14px; box-shadow: var(--sombra-p);
+}
+
+.desafio-topo { display: flex; justify-content: space-between; align-items: center; }
+.desafio-titulo { margin: 6px 0 4px; font-size: 1.6rem; }
+.desafio-titulo small { font-size: 1rem; color: var(--suave); }
+.desafio-casas { margin: 0 0 10px; color: var(--suave); font-size: 0.9rem; }
+.desafio-casas span { font-size: 1.1rem; letter-spacing: 2px; margin-right: 6px; }
+.desafio-pistas { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 8px; }
+.desafio-pistas li {
+  background: #fff; border: var(--borda-grossa); border-radius: 14px; box-shadow: var(--sombra-p); padding: 8px 12px; line-height: 1.4;
+}
+.desafio-pistas li.nova { background: var(--y-soft); animation: janela-sobe 0.2s ease-out; }
+.desafio-pistas small { display: block; font-family: var(--fonte-titulo); font-weight: 600; font-size: 0.75rem; color: var(--suave); }
+.desafio-aviso { margin: 0 0 8px; font-weight: 600; color: #b4235f; }
+.desafio-form input {
+  width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 14px; font-size: 1.05rem; color: var(--ink); background: #fff;
+  border: var(--borda-grossa); border-radius: 14px;
+}
+.desafio-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.desafio-botoes button { min-height: 48px; font-size: 1rem; }
+.desafio-errados { color: var(--suave); font-size: 0.85rem; margin-top: 10px; }
+
+.desafio-resultado { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.desafio-resultado h2 { margin: 0; font-size: 1.4rem; }
+.desafio-resposta {
+  width: 100%; box-sizing: border-box; background: #fff; border: var(--borda-grossa); border-radius: 16px; box-shadow: var(--sombra-p); padding: 8px;
+}
+.desafio-resposta small { display: block; color: var(--suave); }
+.desafio-resposta strong { font-family: var(--fonte-titulo); font-size: 1.3rem; }
+.desafio-placar { margin: 4px 0; font-size: 1.6rem; letter-spacing: 3px; font-family: inherit; }
+.desafio-numeros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.desafio-numeros div { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 6px 4px; }
+.desafio-numeros b { display: block; font-family: var(--fonte-titulo); font-size: 1.3rem; }
+.desafio-numeros small { color: var(--suave); font-size: 0.75rem; }
+.desafio-compartilhar { width: 100%; background: var(--m); }
+.desafio-proximo { color: var(--suave); font-size: 0.9rem; margin: 0; }

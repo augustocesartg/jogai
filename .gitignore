@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .wrangler
+
+# credenciais do npm run metricas
+.env.metricas

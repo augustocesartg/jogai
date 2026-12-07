@@ -183,3 +183,27 @@ Salas por link, para 2 a 6 jogadores (humanos e bots). Criar sala gera um códig
 
 ## Ideias futuras
 Mais cartas e perguntas (o Perguntaí chega a 150 por categoria), uma identidade visual própria para o Perguntaí (arcade/16 bits foi testada em mockups), teclado virtual nas palavras cruzadas, salvar partida em andamento, botão de compartilhar o resultado e novos jogos (caça-palavras e forca já têm cartão "Em breve" na home).
+
+## Desafio do dia
+
+Uma carta do Adivinhaí por dia, a mesma para todo mundo (troca à meia-noite de Brasília), com até 6 pistas da
+mais difícil para a mais fácil. Fica em `src/games/adivinhai/desafio/`:
+
+- `regras.ts`: escolha da carta e das pistas pela data (sem servidor), pontuação, quadradinhos e texto para compartilhar.
+  O #1 é `INICIO` (2026-12-07). As cartas rodam numa ordem fixa sem repetir até o banco acabar (hoje 100 cartas, ~3 meses).
+- `progresso.ts`: partida do dia e histórico no aparelho (`jogai:desafio`), sequência de dias e porcentagem de acertos.
+- `CartaoDesafio.tsx` (home, sem carregar as cartas) e `Desafio.tsx` (tela da partida, carregada sob demanda).
+
+## Métricas
+
+**Visitas** (Cloudflare Web Analytics, sem cookies): no painel da Cloudflare, *Analytics & Logs → Web Analytics →
+Add a site*, informe o endereço do site e copie o `token` do código mostrado. Crie `.env.production` com
+`VITE_CF_BEACON=<token>` (o token é público, pode ir para o git). Sem o arquivo, nada é carregado.
+
+**Ações** (anônimas): o app envia `POST /api/evento` com `{ nome, detalhe, valor }` e o Worker grava no Workers
+Analytics Engine (dataset `jogai_eventos`, ligação `EVENTOS` no `wrangler.jsonc`). Só os eventos de
+`src/plataforma/eventos.ts` são aceitos; nada identifica a pessoa. Em desenvolvimento nada é enviado.
+
+Para ver os números: crie `.env.metricas` (fora do git) com `CLOUDFLARE_ACCOUNT_ID=...` e
+`CLOUDFLARE_API_TOKEN=...` (token com permissão *Account Analytics: Read*) e rode `npm run metricas`
+(últimos 7 dias) ou `npm run metricas -- 30`.

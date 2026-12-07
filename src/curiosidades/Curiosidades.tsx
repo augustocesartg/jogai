@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Curiosidade } from './banco'
 import { chaveDoDia, curiosidadeDoDia, dataCurta } from './dia'
 import { linkChatGPT } from './ia'
+import { registrar } from '../plataforma/metricas'
 import { buscarNesteDia, indiceDoDestaque, type FatoDoDia } from './nesteDia'
 
 function Janela({ onFechar, children }: { onFechar: () => void; children: ReactNode }) {
@@ -58,7 +59,10 @@ export function Curiosidades() {
     <>
       <section className="curiosidades" aria-label="Curiosidades">
         {curiosidade && (
-          <button className="cartao-curio curiosidade" onClick={() => setAberta('curiosidade')}>
+          <button className="cartao-curio curiosidade" onClick={() => {
+            setAberta('curiosidade')
+            registrar('curiosidade')
+          }}>
             <span className="curio-linha">
               <span className="curio-rotulo">Curiosidade do dia</span>
               <span className="curio-tag">{curiosidade.categoria}</span>
@@ -69,7 +73,10 @@ export function Curiosidades() {
         )}
 
         {fato && (
-          <button className="cartao-curio neste-dia" onClick={() => setAberta('neste-dia')}>
+          <button className="cartao-curio neste-dia" onClick={() => {
+            setAberta('neste-dia')
+            registrar('neste_dia')
+          }}>
             <span className="curio-linha">
               <span className="curio-rotulo">Neste dia · {dataCurta(dia)}</span>
               <span className="curio-tag rosa">{fato.ano}</span>

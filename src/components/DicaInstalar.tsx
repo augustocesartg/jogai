@@ -1,23 +1,34 @@
-import { useState } from 'react'
-import { ehIOS } from './ehIOS'
+import { useState, useSyncExternalStore } from 'react'
+import { avisoAtual, instalar, ouvirAviso } from './avisoInstalar'
+import { ehAndroid, ehIOS } from './ehIOS'
 
 const CHAVE = 'jogai:dicaInstalar'
 
-function deveMostrar(): boolean {
+function fechadaAntes(): boolean {
   try {
-    if (localStorage.getItem(CHAVE) === 'fechada') return false
+    return localStorage.getItem(CHAVE) === 'fechada'
   } catch {
-    return false
+    return true
   }
-  const instalado =
+}
+
+function instalado(): boolean {
+  return (
     (navigator as Navigator & { standalone?: boolean }).standalone === true ||
     matchMedia('(display-mode: standalone)').matches
-  return !instalado && ehIOS(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)
+  )
 }
 
 export function DicaInstalar() {
-  const [visivel, setVisivel] = useState(deveMostrar)
-  if (!visivel) return null
+  const [fechada, setFechada] = useState(() => fechadaAntes() || instalado())
+  const aviso = useSyncExternalStore(ouvirAviso, avisoAtual)
+  if (fechada) return null
+
+  const { userAgent, platform, maxTouchPoints } = navigator
+  // Android: só quando o navegador libera a instalação (Firefox não libera, aí não aparece)
+  const android = aviso !== null && ehAndroid(userAgent)
+  const iphone = !android && ehIOS(userAgent, platform, maxTouchPoints)
+  if (!android && !iphone) return null
 
   function fechar() {
     try {
@@ -25,16 +36,26 @@ export function DicaInstalar() {
     } catch {
       /* sem armazenamento: some só nesta visita */
     }
-    setVisivel(false)
+    setFechada(true)
   }
 
   return (
     <aside className="dica-instalar" aria-label="Instalar o Jogaí">
       <span className="dica-instalar-icone" aria-hidden="true">📲</span>
-      <p>
-        <strong>Instale o Jogaí no iPhone</strong>
-        Toque em <b>Compartilhar</b> <span aria-hidden="true">(⬆︎)</span> e depois em <b>Adicionar à Tela de Início</b>.
-      </p>
+      {android ? (
+        <p>
+          <strong>Instale o Jogaí</strong>
+          Fica na tela inicial e abre como um app, até sem internet.
+          <button className="dica-instalar-botao" onClick={() => void instalar()}>
+            Instalar
+          </button>
+        </p>
+      ) : (
+        <p>
+          <strong>Instale o Jogaí no iPhone</strong>
+          Toque em <b>Compartilhar</b> <span aria-hidden="true">(⬆︎)</span> e depois em <b>Adicionar à Tela de Início</b>.
+        </p>
+      )}
       <button className="dica-instalar-fechar" onClick={fechar} aria-label="Fechar dica">
         ✕
       </button>
