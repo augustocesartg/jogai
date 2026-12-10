@@ -58,6 +58,11 @@ function avisosDe(e: Visao, eu: number, mediadorAndou: boolean, proximoId: () =>
 
 const COR_MEDIADOR = '#374151'
 
+const FRASES_ACERTO = ['Mandou bem!', 'Na mosca!', 'Que faro!', 'Essa foi rápida!', 'Detetive de primeira!']
+const FRASES_OUTRO = ['Essa passou perto…', 'Na próxima é sua!', 'Quase deu!', 'Fica de olho na próxima carta.']
+/** Frase do mascote que muda a cada rodada, sem sortear na renderização. */
+const frase = (lista: string[], rodada: number) => lista[rodada % lista.length]
+
 interface Props {
   visao: Visao
   /** índice do jogador que está nesta tela */
@@ -222,13 +227,13 @@ export function TelaPartida({ visao: estado, eu, fimEm, agir, onNova, esperaNova
             {r.resultado?.tipo === 'acerto' && r.resultado.jogador === eu && (
               <div className="reacao">
                 <Mascote pose="comemorando" tamanho={56} />
-                <p className="balao">Mandou bem!</p>
+                <p className="balao">{frase(FRASES_ACERTO, estado.rodadaNum)}</p>
               </div>
             )}
             {r.resultado?.tipo === 'acerto' && r.resultado.jogador !== eu && (
               <div className="reacao">
                 <Mascote pose="detetive" tamanho={56} />
-                <p className="balao">Essa passou perto…</p>
+                <p className="balao">{frase(FRASES_OUTRO, estado.rodadaNum)}</p>
               </div>
             )}
             {estado.vencedor === null && (
@@ -340,7 +345,7 @@ function FormPalpite({
         aria-label="Seu palpite"
       />
       <div className="adv-form-botoes">
-        <button type="submit" className="primario" disabled={!texto.trim()}>Palpitar</button>
+        <button type="submit" className="primario" disabled={!texto.trim()}>Chutar</button>
         <button type="button" className="secundario" onClick={onPassar}>Passar</button>
       </div>
     </form>

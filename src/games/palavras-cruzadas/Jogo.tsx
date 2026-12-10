@@ -1,11 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Confirmar } from '../../components/Janela'
 import { Mascote } from '../../components/Mascote'
+import { apagarPartida, salvarPartida } from '../../plataforma/partidaSalva'
+import { useVoltar } from '../../plataforma/voltar'
 import { normalizar } from './normalizar'
 import { registrarAcerto } from './progresso'
 import type { Colocada, Direcao, Tabuleiro } from './types'
 
+/** Cruzadinha em andamento guardada no aparelho. */
+export interface CruzadinhaSalva {
+  tabuleiro: Tabuleiro
+  letras: Record<string, string>
+  ajudas: number
+  /** tempo jogado até salvar, em ms */
+  decorrido: number
+}
+
 interface Props {
   tabuleiro: Tabuleiro
+  retomar?: CruzadinhaSalva
   onNovo: () => void
   onConfig: () => void
 }
@@ -27,9 +40,9 @@ function celulasDe(p: Colocada): [number, number][] {
   ])
 }
 
-export function Jogo({ tabuleiro, onNovo, onConfig }: Props) {
+export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
   const { tamanho, palavras } = tabuleiro
-  const [letras, setLetras] = useState<Record<string, string>>({})
+  const [letras, setLetras] = useState<Record<string, string>>(() => retomar?.letras ?? {})
   const [sel, setSelState] = useState<{ l: number; c: number; d: Direcao }>(() => {
     const p = palavras[0]
     return { l: p.linha, c: p.coluna, d: p.direcao }
@@ -78,13 +91,24 @@ export function Jogo({ tabuleiro, onNovo, onConfig }: Props) {
   const venceu = resolvidas.size === palavras.length
 
   const [festa, setFesta] = useState(false)
-  const [inicio] = useState(() => Date.now())
+  const [inicio] = useState(() => Date.now() - (retomar?.decorrido ?? 0))
   const [fim, setFim] = useState<number | null>(null)
-  const [ajudas, setAjudas] = useState(0)
+  const [ajudas, setAjudas] = useState(() => retomar?.ajudas ?? 0)
   const [resumoFechado, setResumoFechado] = useState(false)
-  const anteriores = useRef(0)
+  const anteriores = useRef<number | null>(null)
+  const [confirmarNovo, setConfirmarNovo] = useState(false)
+  useVoltar(onConfig)
+
+  // a grade fica salva a cada letra; completa, sai do aparelho
   useEffect(() => {
-    const novas = resolvidas.size - anteriores.current
+    if (venceu) apagarPartida('cruzadas')
+    else if (Object.keys(letras).length > 0) salvarPartida<CruzadinhaSalva>('cruzadas', { tabuleiro, letras, ajudas, decorrido: Date.now() - inicio })
+  }, [letras, ajudas, venceu, tabuleiro, inicio])
+
+  const tentarNovo = () => (!venceu && Object.keys(letras).length > 0 ? setConfirmarNovo(true) : onNovo())
+  useEffect(() => {
+    // ao continuar uma grade salva, as palavras que já estavam certas não contam de novo
+    const novas = anteriores.current === null ? 0 : resolvidas.size - anteriores.current
     anteriores.current = resolvidas.size
     if (novas <= 0) return
     for (let i = 0; i < novas; i++) registrarAcerto()
@@ -233,7 +257,7 @@ export function Jogo({ tabuleiro, onNovo, onConfig }: Props) {
 
       <div className="acoes">
         <button onClick={revelar}>💡 Revelar letra</button>
-        <button onClick={onNovo}>🔄 Novo jogo</button>
+        <button onClick={tentarNovo}>🔄 Novo jogo</button>
       </div>
 
       {venceu && !resumoFechado && (
@@ -261,6 +285,20 @@ export function Jogo({ tabuleiro, onNovo, onConfig }: Props) {
             <button className="voltar" onClick={onConfig}>Mudar matérias</button>
           </div>
         </div>
+      )}
+
+      {confirmarNovo && (
+        <Confirmar
+          titulo="Começar outra cruzadinha?"
+          texto="As letras que você já colocou nesta grade vão se perder."
+          nao="Continuar esta"
+          sim="Começar outra"
+          onNao={() => setConfirmarNovo(false)}
+          onSim={() => {
+            apagarPartida('cruzadas')
+            onNovo()
+          }}
+        />
       )}
 
       <section className="dicas">

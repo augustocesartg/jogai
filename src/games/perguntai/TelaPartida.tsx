@@ -77,6 +77,12 @@ function avisosDe(e: Visao, eu: number, proximoId: () => number): Aviso[] {
 }
 
 const ICONE_ESPECIAL: Record<Especial, string> = { bomba: '💣', chanceDupla: '✌️', tiroExtra: '🎡', passar: '⏭️' }
+const AJUDA_ESPECIAL: Record<Especial, string> = {
+  bomba: 'tira 2 alternativas erradas',
+  chanceDupla: 'dá uma segunda tentativa',
+  tiroExtra: 'depois de errar, gira de novo sem passar a vez',
+  passar: 'troca a pergunta por outra',
+}
 
 /** Quando cada curinga pode ser usado (o motor confere de novo; isto só habilita o botão). */
 function podeEspecial(e: Visao, eu: number, esp: Especial): boolean {
@@ -117,7 +123,7 @@ function reacaoDe(e: Visao, eu: number): { texto: string; alegre: boolean } | nu
   if (r.tipo === 'ficha' && r.jogador === eu) return { texto: 'Ficha na mão!', alegre: true }
   if (r.tipo === 'acerto' && r.jogador === eu) return { texto: 'Isso aí!', alegre: true }
   if (r.tipo === 'erro' && r.jogador === eu) {
-    const certa = p.correta === null ? '' : ` Era a ${['A', 'B', 'C', 'D'][p.correta]}.`
+    const certa = p.correta === null ? '' : ` Era “${p.opcoes[p.correta]}”.`
     return { texto: r.semResposta ? `Tempo!${certa}` : `Quase!${certa}`, alegre: false }
   }
   if (r.tipo === 'duelo' && (r.desafiante === eu || r.alvo === eu)) {
@@ -129,7 +135,7 @@ function reacaoDe(e: Visao, eu: number): { texto: string; alegre: boolean } | nu
 
 function Fichas({ fichas }: { fichas: Categoria[] }) {
   return (
-    <span className="pg-fichas" aria-label={`${fichas.length} fichas`}>
+    <span className="pg-fichas" aria-label={`${fichas.length} ${fichas.length === 1 ? 'ficha' : 'fichas'}`}>
       {CATEGORIAS.map((c) => (
         <i
           key={c.id}
@@ -172,7 +178,7 @@ function CartaPergunta({
   const valor =
     p.valor === 'trilha' ? 'Avança uma casa' : p.valor === 'duelo' ? 'Vale a ficha do duelo' : 'Vale a ficha'
   return (
-    <div className="pg-carta" style={{ ['--cor' as string]: c.cor }}>
+    <div className={'pg-carta' + (!jogando && !revelada ? ' aguardando' : '')} style={{ ['--cor' as string]: c.cor }}>
       <div className="pg-carta-topo">
         <span className="pg-categoria">{c.emoji} {c.nome}</span>
         <span className="pg-valor">{valor}</span>
@@ -244,8 +250,14 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
       setTimeout(() => setFesta(false), 2400)
     }
     const novos = avisosDe(e, eu, () => ++contadorAviso.current)
-    setAvisos((atual) => [...atual, ...novos].slice(-3))
-    for (const n of novos) setTimeout(() => setAvisos((atual) => atual.filter((x) => x.id !== n.id)), n.ms)
+    // o aviso do giro só aparece quando a roleta para, para não contar o resultado antes da animação
+    const atraso = e.eventos.some((x) => x.tipo === 'giro') ? MS_GIRO : 0
+    const mostrar = () => {
+      setAvisos((atual) => [...atual, ...novos].slice(-3))
+      for (const n of novos) setTimeout(() => setAvisos((atual) => atual.filter((x) => x.id !== n.id)), n.ms)
+    }
+    if (atraso) setTimeout(mostrar, atraso)
+    else mostrar()
     if (e.eventos.some((x) => 'jogador' in x && x.jogador === eu && (x.tipo === 'ficha' || x.tipo === 'acerto')) && typeof navigator.vibrate === 'function') {
       navigator.vibrate(70)
     }
@@ -272,7 +284,7 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
         <button className="voltar" onClick={onSair}>{rotuloSair}</button>
         <span className="adv-rodada titulo-vez">
           <Mascote className="mascote-mini" pose={festa ? 'comemorando' : 'detetive'} tamanho={30} />
-          {e.vencedor === null ? `Vez de ${nomeVez}` : 'Fim de jogo'}
+          {e.vencedor === null ? (minhaVez ? 'Sua vez!' : `Vez de ${nomeVez}`) : 'Fim de jogo'}
         </span>
         <button
           className="adv-som"
@@ -292,12 +304,17 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
           <li key={j.id} className={(e.vez === i && e.vencedor === null ? 'vez' : '') + (i === eu ? ' eu' : '')}>
             <span className="adv-ponto" style={{ background: j.cor }} />
             <span className="pg-nome">{i === eu ? 'Você' : j.nome}{j.bot ? ' 🤖' : ''}</span>
-            <Trilha posicao={j.trilha} />
-            <Fichas fichas={j.fichas} />
+            <span className="pg-grupo">
+              <small className="pg-rotulo">Trilha</small>
+              <Trilha posicao={j.trilha} />
+            </span>
+            <span className="pg-grupo">
+              <small className="pg-rotulo">Fichas {j.fichas.length} de {e.fichasParaVencer}</small>
+              <Fichas fichas={j.fichas} />
+            </span>
           </li>
         ))}
       </ul>
-      <small className="pg-meta">Vence quem reunir {e.fichasParaVencer} fichas</small>
 
       <div className="adv-avisos" role="status" aria-live="assertive">
         {avisos.map((a) => (
@@ -330,6 +347,12 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
             ) : (
               <p className="adv-espera">{jogador.nome} vai girar…</p>
             )}
+            <ul className="pg-legenda" aria-label="Categorias da roleta">
+              {CATEGORIAS.map((c) => (
+                <li key={c.id}>{c.emoji} {c.nome}</li>
+              ))}
+              <li>👑 Coroa</li>
+            </ul>
           </div>
         )}
 
@@ -446,6 +469,16 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
               <small>×{e.jogadores[eu].especiais[esp]}</small>
             </button>
           ))}
+          <details className="pg-curingas-ajuda">
+            <summary>O que fazem os curingas?</summary>
+            <ul>
+              {ESPECIAIS.map((esp) => (
+                <li key={esp}>
+                  {ICONE_ESPECIAL[esp]} <b>{TEXTO_ESPECIAL[esp]}</b>: {AJUDA_ESPECIAL[esp]}. Uso único.
+                </li>
+              ))}
+            </ul>
+          </details>
         </section>
       )}
 

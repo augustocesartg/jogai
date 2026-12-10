@@ -3,7 +3,10 @@ import { jogadaBot } from './bots'
 import { CARTAS } from './cartas'
 import { aplicar, criarPartida, NOMES_BOTS, type ConfigJogador } from './motor'
 import { gravarCartasUsadas, lerCartasUsadas, type ConfigAdivinhai } from './progresso'
+import { Confirmar } from '../../components/Janela'
+import { apagarPartida, salvarPartida } from '../../plataforma/partidaSalva'
 import { criarRng } from '../../plataforma/rng'
+import { useVoltar } from '../../plataforma/voltar'
 import { TelaPartida } from './TelaPartida'
 import type { Acao, Estado } from './types'
 import { visaoDe } from './visao'
@@ -16,15 +19,17 @@ function jogadoresDe(c: ConfigAdivinhai): ConfigJogador[] {
 }
 
 interface Props {
+  /** partida salva para continuar */
+  retomar?: Estado
   config: ConfigAdivinhai
   onNova: () => void
   onConfig: () => void
 }
 
-export function Partida({ config, onNova, onConfig }: Props) {
+export function Partida({ config, retomar, onNova, onConfig }: Props) {
   const [{ rng, inicial }] = useState(() => {
     const rng = criarRng(Math.floor(Math.random() * 2 ** 32))
-    const inicial = criarPartida(jogadoresDe(config), CARTAS, rng, { nivel: config.nivel, usadas: lerCartasUsadas() })
+    const inicial = retomar ?? criarPartida(jogadoresDe(config), CARTAS, rng, { nivel: config.nivel, usadas: lerCartasUsadas() })
     return { rng, inicial }
   })
   const [estado, setEstado] = useState<Estado>(inicial)
@@ -44,6 +49,17 @@ export function Partida({ config, onNova, onConfig }: Props) {
     gravarCartasUsadas(cartasUsadas ? cartasUsadas.split('|') : [])
   }, [cartasUsadas])
 
+
+  // a partida fica salva a cada jogada; terminada, sai do aparelho
+  useEffect(() => {
+    if (estado.vencedor === null) salvarPartida('adivinhai', { config, estado })
+    else apagarPartida('adivinhai')
+  }, [estado, config])
+
+  const [confirmarSaida, setConfirmarSaida] = useState(false)
+  const sair = () => (estado.vencedor === null ? setConfirmarSaida(true) : onConfig())
+  useVoltar(sair)
+
   const visao = useMemo(() => visaoDe(estado), [estado])
   const r = estado.rodada
   const jogador = estado.jogadores[r.vez]
@@ -55,5 +71,19 @@ export function Partida({ config, onNova, onConfig }: Props) {
     return () => clearTimeout(t)
   }, [estado, r.fase, jogador.bot, rng, executar])
 
-  return <TelaPartida visao={visao} eu={0} agir={executar} onNova={onNova} onSair={onConfig} />
+  return (
+    <>
+      <TelaPartida visao={visao} eu={0} agir={executar} onNova={onNova} onSair={sair} />
+      {confirmarSaida && (
+        <Confirmar
+          titulo="Sair da partida?"
+          texto="Ela fica salva e você pode continuar depois."
+          nao="Continuar jogando"
+          sim="Sair"
+          onNao={() => setConfirmarSaida(false)}
+          onSim={onConfig}
+        />
+      )}
+    </>
+  )
 }

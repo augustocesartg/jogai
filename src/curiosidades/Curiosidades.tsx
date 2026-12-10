@@ -1,32 +1,15 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Janela } from '../components/Janela'
 import type { Curiosidade } from './banco'
 import { chaveDoDia, curiosidadeDoDia, dataCurta } from './dia'
 import { linkChatGPT } from './ia'
 import { registrar } from '../plataforma/metricas'
 import { buscarNesteDia, indiceDoDestaque, type FatoDoDia } from './nesteDia'
 
-function Janela({ onFechar, children }: { onFechar: () => void; children: ReactNode }) {
-  useEffect(() => {
-    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && onFechar()
-    addEventListener('keydown', tecla)
-    return () => removeEventListener('keydown', tecla)
-  }, [onFechar])
-
-  return (
-    <div className="janela-fundo" onClick={onFechar}>
-      <div className="janela" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
-        <div className="janela-alca" aria-hidden="true" />
-        {children}
-        <button className="janela-fechar" onClick={onFechar}>Fechar</button>
-      </div>
-    </div>
-  )
-}
-
 function SaberMais({ assunto }: { assunto: string }) {
   return (
-    <a className="janela-ia" href={linkChatGPT(assunto)} target="_blank" rel="noopener noreferrer">
-      Saber mais no ChatGPT ↗
+    <a className="janela-link" href={linkChatGPT(assunto)} target="_blank" rel="noopener noreferrer">
+      Perguntar mais ao ChatGPT ↗
     </a>
   )
 }
@@ -63,12 +46,12 @@ export function Curiosidades() {
             setAberta('curiosidade')
             registrar('curiosidade')
           }}>
-            <span className="curio-linha">
-              <span className="curio-rotulo">Curiosidade do dia</span>
-              <span className="curio-tag">{curiosidade.categoria}</span>
-            </span>
             <strong>{curiosidade.titulo}</strong>
             <small>{curiosidade.resumo}</small>
+            <span className="curio-tags">
+              <span className="curio-tag amarela">Curiosidade</span>
+              <span className="curio-tag">{curiosidade.categoria}</span>
+            </span>
           </button>
         )}
 
@@ -77,19 +60,15 @@ export function Curiosidades() {
             setAberta('neste-dia')
             registrar('neste_dia')
           }}>
-            <span className="curio-linha">
-              <span className="curio-rotulo">Neste dia · {dataCurta(dia)}</span>
-              <span className="curio-tag rosa">{fato.ano}</span>
-            </span>
-            <small>{fato.texto}</small>
+            <strong>Neste dia, em {fato.ano}</strong>
+            <small className="curio-fato">{fato.texto}</small>
           </button>
         )}
       </section>
 
       {aberta === 'curiosidade' && curiosidade && (
-        <Janela onFechar={fechar}>
+        <Janela titulo={curiosidade.titulo} onFechar={fechar}>
           <span className="curio-tag">{curiosidade.categoria}</span>
-          <h2>{curiosidade.titulo}</h2>
           <p>{curiosidade.texto}</p>
           <p className="janela-fonte">Fonte: {curiosidade.fonte}</p>
           <SaberMais assunto={`${curiosidade.titulo}. ${curiosidade.resumo}`} />
@@ -97,9 +76,7 @@ export function Curiosidades() {
       )}
 
       {aberta === 'neste-dia' && fato && fatos && (
-        <Janela onFechar={fechar}>
-          <span className="curio-tag rosa">{fato.ano}</span>
-          <h2>Neste dia, {dataCurta(dia)}</h2>
+        <Janela titulo={`Neste dia, ${dataCurta(dia)} de ${fato.ano}`} onFechar={fechar} chaveConteudo={escolhido}>
           {fato.artigo?.imagem && <img className="janela-imagem" src={fato.artigo.imagem} alt="" />}
           <p>{fato.texto}</p>
           {fato.artigo?.resumo && <p className="janela-resumo">{fato.artigo.resumo}</p>}

@@ -125,7 +125,6 @@ body {
   background: var(--amarelo); color: #1f2430; font-weight: 700;
   padding: 8px 12px; border-radius: 10px; font-size: 0.9rem; white-space: nowrap;
 }
-.cartao-jogo.breve { opacity: 0.6; border-style: dashed; cursor: default; }
 .rodape { margin-top: 36px; text-align: center; color: var(--suave); font-size: 0.8rem; }
 
 .config-topo { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Mascote } from '../../components/Mascote'
+import { useVoltar } from '../../plataforma/voltar'
 import { gravarConfig, lerConfig, type ConfigAdivinhai } from './progresso'
 import { CASAS, type NivelBot } from './types'
 
@@ -13,9 +14,12 @@ interface Props {
   onJogar: (c: ConfigAdivinhai) => void
   onOnline: (nome: string) => void
   onSair: () => void
+  /** há uma partida salva: mostra "Continuar partida" */
+  onContinuar?: () => void
 }
 
-export function Configuracao({ onJogar, onOnline, onSair }: Props) {
+export function Configuracao({ onJogar, onOnline, onSair, onContinuar }: Props) {
+  useVoltar(onSair)
   const [config, setConfig] = useState<ConfigAdivinhai>(lerConfig)
   const atualizar = (parcial: Partial<ConfigAdivinhai>) => setConfig((c) => ({ ...c, ...parcial }))
 
@@ -33,7 +37,7 @@ export function Configuracao({ onJogar, onOnline, onSair }: Props) {
 
   return (
     <main className="config adv-config">
-      <button className="voltar" onClick={onSair}>← Jogos</button>
+      <button className="voltar" onClick={onSair}>← Início</button>
       <div className="config-topo">
         <Mascote pose="detetive" tamanho={120} />
         <div>
@@ -41,6 +45,18 @@ export function Configuracao({ onJogar, onOnline, onSair }: Props) {
           <p className="sub">Quanto menos pistas, mais casas você avança</p>
         </div>
       </div>
+
+      <details className="adv-regras">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Cada rodada tem uma carta secreta: pessoa, lugar, coisa, ano ou mundo digital.</li>
+          <li>Na sua vez, escolha um número de 1 a 20 para ouvir uma pista, e então dê um palpite ou passe.</li>
+          <li>Quem acerta avança <b>20 − pistas usadas</b> casas. Menos pistas, mais casas!</li>
+          <li>O <b>Mediador</b> também tem um peão e avança a cada pista que não leva ao acerto (1 casa; com 3 ou mais jogadores ele anda um pouco mais devagar, para ficar justo).</li>
+          <li>Alguns números escondem comandos: perca a vez, avance 2, volte 1 ou escolha outro número.</li>
+          <li>Quem chegar à casa {CASAS} primeiro vence, jogador ou Mediador.</li>
+        </ul>
+      </details>
 
       <label className="adv-campo">
         <span>Seu nome</span>
@@ -79,20 +95,16 @@ export function Configuracao({ onJogar, onOnline, onSair }: Props) {
         <small>Define a força dos bots e o quão difíceis são as cartas sorteadas.</small>
       </div>
 
-      <button className="primario adv-jogar" onClick={jogar}>Jogar</button>
+      <div className="adv-ctas">
+        {onContinuar && (
+          <button className="primario adv-jogar" onClick={onContinuar}>Continuar partida ▶</button>
+        )}
+        <button className={(onContinuar ? 'secundario' : 'primario') + ' adv-jogar'} onClick={jogar}>
+          {onContinuar ? 'Nova partida' : 'Jogar'}
+        </button>
+      </div>
       <button className="secundario" onClick={online}>🌐 Jogar online com amigos</button>
 
-      <details className="adv-regras">
-        <summary>Como jogar</summary>
-        <ul>
-          <li>Cada rodada tem uma carta secreta: pessoa, lugar, coisa, ano ou mundo digital.</li>
-          <li>Na sua vez, escolha um número de 1 a 20 para ouvir uma pista, e então dê um palpite ou passe.</li>
-          <li>Quem acerta avança <b>20 − pistas usadas</b> casas. Menos pistas, mais casas!</li>
-          <li>O <b>Mediador</b> também tem um peão e avança a cada pista que não leva ao acerto (1 casa; com 3 ou mais jogadores ele anda um pouco mais devagar, para ficar justo).</li>
-          <li>Alguns números escondem comandos: perca a vez, avance 2, volte 1 ou escolha outro número.</li>
-          <li>Quem chegar à casa {CASAS} primeiro vence, jogador ou Mediador.</li>
-        </ul>
-      </details>
     </main>
   )
 }

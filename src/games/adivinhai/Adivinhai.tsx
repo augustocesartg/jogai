@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { lerPartidaSalva } from '../../plataforma/partidaSalva'
+import type { Estado } from './types'
 import { Configuracao } from './Configuracao'
 import { Online } from '../../plataforma/online/Online'
 import { Partida } from './Partida'
@@ -8,6 +10,9 @@ export function Adivinhai({ onSair }: { onSair: () => void }) {
   const [config, setConfig] = useState<ConfigAdivinhai | null>(null)
   const [rodada, setRodada] = useState(0)
   const [online, setOnline] = useState<string | null>(null)
+  const [retomar, setRetomar] = useState<Estado | undefined>()
+  // lido a cada volta à configuração: a partida pode ter sido salva ou terminada
+  const salva = config ? null : lerPartidaSalva<{ config: ConfigAdivinhai; estado: Estado }>('adivinhai')
 
   if (online !== null) {
     return (
@@ -25,9 +30,19 @@ export function Adivinhai({ onSair }: { onSair: () => void }) {
         onSair={onSair}
         onOnline={setOnline}
         onJogar={(c) => {
+          setRetomar(undefined)
           setConfig(c)
           setRodada((n) => n + 1)
         }}
+        onContinuar={
+          salva
+            ? () => {
+                setRetomar(salva.estado)
+                setConfig(salva.config)
+                setRodada((n) => n + 1)
+              }
+            : undefined
+        }
       />
     )
   }
@@ -35,7 +50,11 @@ export function Adivinhai({ onSair }: { onSair: () => void }) {
     <Partida
       key={rodada}
       config={config}
-      onNova={() => setRodada((n) => n + 1)}
+      retomar={retomar}
+      onNova={() => {
+        setRetomar(undefined)
+        setRodada((n) => n + 1)
+      }}
       onConfig={() => setConfig(null)}
     />
   )

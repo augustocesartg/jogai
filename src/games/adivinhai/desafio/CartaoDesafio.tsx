@@ -11,15 +11,23 @@ export function CartaoDesafio({ onJogar }: { onJogar: () => void }) {
   const seq = sequencia(dias, chave)
   const emAndamento = !hoje && atual?.chave === chave
 
+  const frase = hoje
+    ? hoje.acertou
+      ? `Você acertou com ${hoje.pistas} ${hoje.pistas === 1 ? 'pista' : 'pistas'}!`
+      : 'Hoje não deu. Amanhã tem outro!'
+    : 'Quem, o quê ou onde?'
+
   return (
     <button className="cartao-desafio" onClick={onJogar}>
       <span className="curio-linha">
-        <span className="desafio-rotulo">Desafio do dia · #{numeroDoDesafio(chave)}</span>
-        {seq > 0 && <span className="curio-tag amarela">🔥 {seq} {seq === 1 ? 'dia' : 'dias'}</span>}
+        <strong className="desafio-nome">
+          Desafio do dia <span>#{numeroDoDesafio(chave)}</span>
+        </strong>
+        {seq > 0 && <span className="curio-tag amarela">🔥 {seq} {seq === 1 ? 'dia jogando' : 'dias jogando'}</span>}
       </span>
-      <strong>{hoje ? (hoje.acertou ? `Você acertou com ${hoje.pistas} ${hoje.pistas === 1 ? 'pista' : 'pistas'}!` : 'Hoje não deu. Amanhã tem outro!') : 'Quem, o quê ou onde?'}</strong>
+      <span className="desafio-frase">{frase}</span>
       <small>
-        {hoje ? 'Veja o resultado e desafie os amigos.' : 'Descubra com o mínimo de pistas. A mesma para todo mundo.'}
+        {hoje ? 'Veja o resultado e desafie os amigos.' : 'A mesma carta para todo mundo. Quanto menos pistas, melhor.'}
       </small>
       <span className="desafio-chamada">{hoje ? 'Ver resultado ▶' : emAndamento ? 'Continuar ▶' : 'Jogar o de hoje ▶'}</span>
     </button>

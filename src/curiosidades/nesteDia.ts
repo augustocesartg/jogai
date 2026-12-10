@@ -22,10 +22,40 @@ interface RespostaWiki {
 
 const CHAVE_CACHE = 'jogai:nesteDia'
 
+/**
+ * Limpa o texto que vem da Wikipédia: tira parênteses (nomes em outra língua, "(imagem)", datas de vida),
+ * pontuação solta que sobra deles e corta resumos longos em até `frases` frases.
+ */
+export function limparTexto(texto: string, frases = Infinity): string {
+  let t = texto
+  let antes
+  do {
+    antes = t
+    t = t.replace(/\s*\([^()]*\)/g, '')
+  } while (t !== antes)
+  t = t
+    .replace(/\s*[;,]\s*([;,.])/g, '$1')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+  if (Number.isFinite(frases)) {
+    // fim de frase = pontuação seguida de maiúscula (não corta em "a.C., um")
+    const partes = t.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý])/)
+    if (partes.length > frases) t = partes.slice(0, frases).join(' ')
+  }
+  return t
+}
+
+const limparFato = (f: FatoDoDia): FatoDoDia => ({
+  ...f,
+  texto: limparTexto(f.texto),
+  artigo: f.artigo && { ...f.artigo, resumo: limparTexto(f.artigo.resumo, 3) },
+})
+
 function lerCache(dia: string): FatoDoDia[] | null {
   try {
     const c = JSON.parse(localStorage.getItem(CHAVE_CACHE) ?? 'null')
-    return c?.dia === dia && Array.isArray(c.fatos) && c.fatos.length > 0 ? c.fatos : null
+    return c?.dia === dia && Array.isArray(c.fatos) && c.fatos.length > 0 ? (c.fatos as FatoDoDia[]).map(limparFato) : null
   } catch {
     return null
   }
@@ -45,11 +75,11 @@ export function converter(r: RespostaWiki): FatoDoDia[] {
     .map((f) => {
       const p = f.pages?.[0]
       const url = p?.content_urls?.mobile?.page ?? p?.content_urls?.desktop?.page
-      return {
+      return limparFato({
         ano: f.year,
         texto: f.text,
         artigo: p?.titles?.normalized && url ? { titulo: p.titles.normalized, resumo: p.extract ?? '', url, imagem: p.thumbnail?.source } : undefined,
-      }
+      })
     })
 }
 

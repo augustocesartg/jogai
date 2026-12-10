@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Mascote } from '../../components/Mascote'
+import { useVoltar } from '../../plataforma/voltar'
 import { gravarConfig, lerConfig, type ConfigPerguntai } from './progresso'
 import type { NivelBot } from './types'
 
@@ -19,9 +20,12 @@ interface Props {
   onJogar: (c: ConfigPerguntai) => void
   onOnline: (nome: string) => void
   onSair: () => void
+  /** há uma partida salva: mostra "Continuar partida" */
+  onContinuar?: () => void
 }
 
-export function Configuracao({ onJogar, onOnline, onSair }: Props) {
+export function Configuracao({ onJogar, onOnline, onSair, onContinuar }: Props) {
+  useVoltar(onSair)
   const [config, setConfig] = useState<ConfigPerguntai>(lerConfig)
   const atualizar = (parcial: Partial<ConfigPerguntai>) => setConfig((c) => ({ ...c, ...parcial }))
 
@@ -39,14 +43,27 @@ export function Configuracao({ onJogar, onOnline, onSair }: Props) {
 
   return (
     <main className="config adv-config">
-      <button className="voltar" onClick={onSair}>← Jogos</button>
+      <button className="voltar" onClick={onSair}>← Início</button>
       <div className="config-topo">
-        <Mascote pose="detetive" tamanho={120} />
+        <Mascote pose="boas-vindas" tamanho={120} />
         <div>
           <h1>Perguntaí</h1>
           <p className="sub">Gire a roleta, acerte e junte as fichas</p>
         </div>
       </div>
+
+      <details className="adv-regras">
+        <summary>Como jogar</summary>
+        <ul>
+          <li>Na sua vez, gire a roleta: ela sorteia uma das 6 categorias ou a Coroa.</li>
+          <li>Responda a pergunta de 4 alternativas. Acertou? Avança uma casa na sua trilha e joga de novo. Errou? Passa a vez.</li>
+          <li>A trilha tem 4 casas: 3 de avanço e a Coroa. Na Coroa, escolha uma categoria que você ainda não tem e acerte para ganhar a ficha. Se errar, volta ao início da trilha.</li>
+          <li>Tirar a Coroa na roleta também vale a ficha, mas errar só passa a vez.</li>
+          <li>Curingas (1 de cada, uso único): <b>Bomba</b> tira 2 erradas, <b>Chance dupla</b> dá uma segunda tentativa, <b>Tiro extra</b> gira de novo e <b>Passar</b> troca a pergunta.</li>
+          <li>Duelo (3 ou mais jogadores): na Coroa, desafie quem tem uma ficha que você não tem, apostando uma ficha sua. Quem acertar primeiro leva a ficha.</li>
+          <li>Vence quem juntar as fichas primeiro.</li>
+        </ul>
+      </details>
 
       <label className="adv-campo">
         <span>Seu nome</span>
@@ -86,21 +103,16 @@ export function Configuracao({ onJogar, onOnline, onSair }: Props) {
         </div>
       </div>
 
-      <button className="primario adv-jogar" onClick={jogar}>Jogar</button>
+      <div className="adv-ctas">
+        {onContinuar && (
+          <button className="primario adv-jogar" onClick={onContinuar}>Continuar partida ▶</button>
+        )}
+        <button className={(onContinuar ? 'secundario' : 'primario') + ' adv-jogar'} onClick={jogar}>
+          {onContinuar ? 'Nova partida' : 'Jogar'}
+        </button>
+      </div>
       <button className="secundario" onClick={online}>🌐 Jogar online com amigos</button>
 
-      <details className="adv-regras">
-        <summary>Como jogar</summary>
-        <ul>
-          <li>Na sua vez, gire a roleta: ela sorteia uma das 6 categorias ou a Coroa.</li>
-          <li>Responda a pergunta de 4 alternativas. Acertou? Avança uma casa na sua trilha e joga de novo. Errou? Passa a vez.</li>
-          <li>A trilha tem 4 casas: 3 de avanço e a Coroa. Na Coroa, escolha uma categoria que você ainda não tem e acerte para ganhar a ficha. Se errar, volta ao início da trilha.</li>
-          <li>Tirar a Coroa na roleta também vale a ficha, mas errar só passa a vez.</li>
-          <li>Curingas (1 de cada, uso único): <b>Bomba</b> tira 2 erradas, <b>Chance dupla</b> dá uma segunda tentativa, <b>Tiro extra</b> gira de novo e <b>Passar</b> troca a pergunta.</li>
-          <li>Duelo (3 ou mais jogadores): na Coroa, desafie quem tem uma ficha que você não tem, apostando uma ficha sua. Quem acertar primeiro leva a ficha.</li>
-          <li>Vence quem juntar as fichas primeiro.</li>
-        </ul>
-      </details>
     </main>
   )
 }

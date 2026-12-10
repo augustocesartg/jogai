@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CARTAS } from '../cartas'
 import {
+  desistir,
   INICIO,
   MAX_PISTAS,
   cartaDoDia,
@@ -118,5 +119,19 @@ describe('eventos', () => {
     expect(validarEvento({ nome: 'jogo', detalhe: 'Fulano <b>' })).toBeNull()
     expect(validarEvento({ nome: 'jogo', valor: 1e9 })).toBeNull()
     expect(validarEvento(null)).toBeNull()
+  })
+})
+
+describe('desistir e quadradinhos da tela', () => {
+  it('desistir encerra como erro sem revelar mais pistas', () => {
+    const e = desistir(novoDesafio(INICIO))
+    expect(e.fim).toBe('errou')
+    expect(e.reveladas).toBe(1)
+    expect(desistir(e)).toBe(e)
+  })
+  it('marca a pista em jogo só quando pedido', () => {
+    const e = novoDesafio(INICIO)
+    expect(quadradinhos(e)).toBe('⬜⬜⬜⬜⬜⬜')
+    expect(quadradinhos(e, '🟨')).toBe('🟨⬜⬜⬜⬜⬜')
   })
 })

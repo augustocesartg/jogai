@@ -55,11 +55,16 @@ export function revelar(e: EstadoDesafio): EstadoDesafio {
   return { ...e, reveladas: e.reveladas + 1 }
 }
 
-/** 🟥🟥🟩⬜⬜⬜: uma casa por pista, sem revelar a resposta */
-export function quadradinhos(e: EstadoDesafio): string {
+/** Desistir do dia: conta como não acertado. */
+export function desistir(e: EstadoDesafio): EstadoDesafio {
+  return e.fim ? e : { ...e, fim: 'errou' }
+}
+
+/** 🟥🟥🟩⬜⬜⬜: uma casa por pista, sem revelar a resposta. `atual` marca a pista em jogo (na tela, 🟨). */
+export function quadradinhos(e: EstadoDesafio, atual = '⬜'): string {
   return Array.from({ length: MAX_PISTAS }, (_, i) => {
     if (i < e.reveladas - 1) return '🟥'
-    if (i === e.reveladas - 1) return e.fim === 'acertou' ? '🟩' : e.fim === 'errou' ? '🟥' : '⬜'
+    if (i === e.reveladas - 1) return e.fim === 'acertou' ? '🟩' : e.fim === 'errou' ? '🟥' : atual
     return '⬜'
   }).join('')
 }

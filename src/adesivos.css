@@ -100,9 +100,6 @@ button:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; 
 .cartao-jogo strong { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.25rem; line-height: 1.15; display: block; }
 .cartao-jogo .emoji { width: 48px; height: 48px; flex: none; display: grid; place-items: center; font-size: 1.5rem; background: #fff; border: var(--borda-grossa); border-radius: 50%; }
 .cartao-jogo .jogar { background: var(--ink); color: #fff; border-radius: 999px; padding: 7px 14px; font-family: var(--fonte-titulo); font-weight: 600; }
-.cartao-jogo.breve { background: transparent; color: #8b7f5a; border: 2.5px dashed #b9a982; box-shadow: none; transform: none; opacity: 1; }
-.cartao-jogo.breve small { color: #8b7f5a; }
-.cartao-jogo.breve .emoji { background: transparent; border: 2.5px dashed #b9a982; filter: grayscale(1); opacity: 0.6; }
 .rodape { color: var(--suave); }
 
 /* ===== cabeçalho da partida e placar ===== */
@@ -228,7 +225,9 @@ button:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; 
 .topo .logo { margin-top: 2px; line-height: 1.1; }
 
 /* home: Curiosidade do dia e Neste dia */
-.curiosidades { display: grid; gap: 10px; margin: 6px 0 4px; }
+.curiosidades { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* sem o "Neste dia" (offline ou falha na Wikipédia), a curiosidade ocupa a linha toda */
+.curiosidades > :only-child { grid-column: 1 / -1; }
 .cartao-curio {
   display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; font-family: inherit; cursor: pointer;
   background: #fff; color: var(--ink); border: var(--borda-grossa); border-radius: 16px; box-shadow: var(--sombra-p); padding: 10px 14px;
@@ -237,9 +236,11 @@ button:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; 
 .cartao-curio:active { transform: translate(2px, 3px); box-shadow: none; }
 .cartao-curio strong { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.05rem; }
 .cartao-curio small { font-size: 0.85rem; line-height: 1.35; color: var(--ink);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cartao-curio strong { line-height: 1.2; text-wrap: balance; }
+.cartao-curio small.curio-fato { -webkit-line-clamp: 4; }
+.curio-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; padding-top: 4px; }
 .curio-linha { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.curio-rotulo { font-family: var(--fonte-titulo); font-weight: 600; font-size: 0.8rem; color: var(--suave); }
 .curio-tag { display: inline-block; font-family: var(--fonte-titulo); font-weight: 600; font-size: 0.72rem; background: var(--m-soft);
   border: 2px solid var(--ink); border-radius: 999px; padding: 1px 9px; color: var(--ink); }
 .curio-tag.rosa { background: var(--p-soft); }
@@ -247,7 +248,7 @@ button:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; 
 .janela-fundo { position: fixed; inset: 0; z-index: 50; background: rgba(27, 19, 64, 0.5); display: flex; align-items: flex-end; justify-content: center; }
 .janela {
   width: 100%; max-width: 560px; max-height: 88vh; overflow-y: auto; background: var(--cream); color: var(--ink);
-  border: var(--borda-grossa); border-bottom: 0; border-radius: 22px 22px 0 0; padding: 12px 18px 22px;
+  border: var(--borda-grossa); border-bottom: 0; border-radius: 22px 22px 0 0; padding: 12px 18px 0; overscroll-behavior: contain;
   animation: janela-sobe 0.22s ease-out;
 }
 @keyframes janela-sobe { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -265,6 +266,12 @@ button:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; 
 }
 .janela-ia { background: var(--y); }
 .janela-fechar { background: #fff; }
+.janela:focus { outline: none; }
+.janela-rodape {
+  position: sticky; bottom: 0; margin: 8px -18px 0; padding: 2px 18px max(14px, env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, rgba(255, 243, 214, 0), var(--cream) 12px);
+}
+.janela-link { display: inline-block; margin: 4px 0 2px; padding: 6px 0; font-weight: 600; color: var(--ink); text-underline-offset: 3px; }
 .janela-outros { margin-top: 14px; }
 .janela-outro {
   display: block; width: 100%; text-align: left; font-family: inherit; font-size: 0.85rem; line-height: 1.4; color: var(--ink);
@@ -280,8 +287,8 @@ button:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; 
 .dica-instalar p { margin: 0; flex: 1; font-size: 0.88rem; line-height: 1.4; }
 .dica-instalar strong { display: block; font-family: var(--fonte-titulo); font-weight: 600; font-size: 1rem; }
 .dica-instalar-fechar {
-  flex: none; width: 32px; height: 32px; border: 2px solid var(--ink); border-radius: 999px; background: #fff;
-  color: var(--ink); font-size: 0.85rem; cursor: pointer;
+  flex: none; width: 44px; height: 44px; margin: -6px -6px 0 0; border: 2px solid var(--ink); border-radius: 999px; background: #fff;
+  color: var(--ink); font-size: 1rem; cursor: pointer;
 }
 .dica-instalar-botao {
   display: block; margin-top: 8px; padding: 7px 18px; font-family: var(--fonte-titulo); font-weight: 600; font-size: 0.95rem;
@@ -292,16 +299,17 @@ button:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; 
 /* ===== desafio do dia ===== */
 .curio-tag.amarela { background: var(--y-soft); }
 .cartao-desafio {
-  display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; cursor: pointer; margin: 6px 0 10px;
-  background: var(--v); color: #fff; border: var(--borda-grossa); border-radius: 20px; box-shadow: var(--sombra); padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; cursor: pointer; margin: 0 0 12px;
+  background: var(--ink); color: #fff; border: var(--borda-grossa); border-radius: 20px; box-shadow: 3px 4px 0 var(--y); padding: 14px 16px;
 }
-.cartao-desafio:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--ink); }
-.cartao-desafio strong { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.25rem; }
-.cartao-desafio small { font-size: 0.88rem; line-height: 1.35; }
-.desafio-rotulo { font-family: var(--fonte-titulo); font-weight: 600; font-size: 0.8rem; }
+.cartao-desafio:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--y); }
+.desafio-nome { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.45rem; line-height: 1.1; color: #fff; }
+.desafio-nome span { color: var(--v-soft); font-weight: 500; font-size: 1.1rem; }
+.desafio-frase { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.05rem; line-height: 1.25; color: var(--y-soft); text-wrap: balance; }
+.cartao-desafio small { font-size: 0.9rem; line-height: 1.35; color: var(--v-soft); }
 .desafio-chamada {
   align-self: stretch; text-align: center; margin-top: 6px; padding: 8px; font-family: var(--fonte-titulo); font-weight: 600;
-  background: var(--y); color: var(--ink); border: var(--borda-grossa); border-radius: 14px; box-shadow: var(--sombra-p);
+  background: var(--y); color: var(--ink); border: 2.5px solid var(--cream); border-radius: 14px;
 }
 
 .desafio-topo { display: flex; justify-content: space-between; align-items: center; }
@@ -338,3 +346,48 @@ button:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; 
 .desafio-numeros small { color: var(--suave); font-size: 0.75rem; }
 .desafio-compartilhar { width: 100%; background: var(--m); }
 .desafio-proximo { color: var(--suave); font-size: 0.9rem; margin: 0; }
+
+/* home: seções e jogos que ainda não saíram */
+.secao-hoje { margin-top: 4px; }
+.em-breve { margin: 16px 0 0; text-align: center; color: #6e6346; font-size: 0.9rem; }
+
+/* critique: contraste, ajuda e controles */
+.cartao-jogo.destaque:not(.adivinhai):not(.perguntai) small { color: var(--ink); }
+.cartao-curio.neste-dia strong { font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.05rem; line-height: 1.2; }
+.adv-ctas { display: grid; gap: 10px; margin-top: 6px; }
+.adv-ctas .adv-jogar { margin: 0; }
+.desafio-ajuda { display: block; margin-top: 8px; color: var(--suave); font-size: 0.82rem; line-height: 1.35; }
+.desafio-desistir {
+  display: block; margin: 14px auto 0; min-height: 44px; padding: 0 12px; background: none; border: 0; cursor: pointer;
+  color: var(--suave); font: inherit; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 3px;
+}
+.desafio-resposta a { display: block; width: fit-content; margin: 2px auto 0; padding: 4px 0; font-size: 0.9rem; font-weight: 600; color: var(--ink); }
+.desafio-todas { width: 100%; text-align: left; }
+.desafio-todas summary { cursor: pointer; font-family: var(--fonte-titulo); font-weight: 600; padding: 10px 0; text-align: center; }
+.desafio-todas ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.desafio-todas li { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 6px 10px; line-height: 1.4; }
+.desafio-todas small { display: block; font-family: var(--fonte-titulo); font-weight: 600; font-size: 0.75rem; color: var(--suave); }
+.desafio-resultado > .secundario { width: 100%; }
+.desafio-pistas li, .desafio-todas li { font-family: var(--fonte-titulo); font-weight: 500; }
+.desafio-pistas li small, .desafio-todas li small { font-weight: 600; }
+/* no celular, o campo de chute fica perto do polegar */
+@media (max-width: 600px) {
+  .desafio-form {
+    position: sticky; bottom: 0; z-index: 5; margin: 0 -16px; padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+    background: var(--cream); border-top: 2.5px solid var(--ink);
+  }
+}
+.pg-grupo { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.pg-rotulo { font-size: 0.68rem; font-weight: 600; color: var(--suave); line-height: 1; }
+.pg-legenda { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: 0.8rem; color: var(--suave); }
+.pg-carta.aguardando .pg-opcao:disabled { opacity: 0.75; box-shadow: none; cursor: default; }
+.pg-curingas-ajuda { grid-column: 1 / -1; font-size: 0.85rem; }
+.pg-curingas-ajuda summary { cursor: pointer; padding: 6px 0; font-weight: 600; }
+.pg-curingas-ajuda ul { margin: 0; padding-left: 18px; line-height: 1.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .janela, .desafio-pistas li.nova { animation: none; }
+}
+
+::selection { background: var(--y); color: var(--ink); }
+input { caret-color: var(--primaria); }

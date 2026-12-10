@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Confirmar } from '../../components/Janela'
+import { apagarPartida, salvarPartida } from '../../plataforma/partidaSalva'
 import { criarRng } from '../../plataforma/rng'
+import { useVoltar } from '../../plataforma/voltar'
 import { jogadaBot } from './bots'
 import { aplicar, criarPartida, NOMES_BOTS, quemAge, type ConfigJogador } from './motor'
 import { PERGUNTAS } from './perguntas'
@@ -15,24 +18,30 @@ function jogadoresDe(c: ConfigPerguntai): ConfigJogador[] {
 /** Quanto o bot "pensa" antes de agir; no duelo demora mais, para o jogador ter tempo de responder. */
 function pausaBot(e: Estado, rng: () => number): number {
   if (e.fase === 'duelo') return 2500 + rng() * 3500
-  if (e.fase === 'resultado') return 2600
-  return 1100 + rng() * 800
+  if (e.fase === 'resultado') return 1800
+  return 700 + rng() * 500
 }
 
 interface Props {
+  /** partida salva para continuar */
+  retomar?: Estado
   config: ConfigPerguntai
   onNova: () => void
   onConfig: () => void
 }
 
-export function Partida({ config, onNova, onConfig }: Props) {
+export function Partida({ config, retomar, onNova, onConfig }: Props) {
   const [{ rng, inicial }] = useState(() => {
     const rng = criarRng(Math.floor(Math.random() * 2 ** 32))
-    const inicial = criarPartida(jogadoresDe(config), rng, {
-      nivel: config.nivel,
-      usadas: lerPerguntasVistas(),
-      fichasParaVencer: config.fichas,
-    })
+    const inicial =
+      retomar ??
+      criarPartida(jogadoresDe(config), rng, {
+        nivel: config.nivel,
+        usadas: lerPerguntasVistas(),
+        fichasParaVencer: config.fichas,
+        // no jogo contra bots você sempre começa: ninguém fica assistindo antes da primeira pergunta
+        inicio: 0,
+      })
     return { rng, inicial }
   })
   const [estado, setEstado] = useState<Estado>(inicial)
@@ -70,6 +79,31 @@ export function Partida({ config, onNova, onConfig }: Props) {
     return () => clearTimeout(t)
   }, [estado, rng, executar])
 
+
+  // a partida fica salva a cada jogada; terminada, sai do aparelho
+  useEffect(() => {
+    if (estado.vencedor === null) salvarPartida('perguntai', { config, estado })
+    else apagarPartida('perguntai')
+  }, [estado, config])
+
+  const [confirmarSaida, setConfirmarSaida] = useState(false)
+  const sair = () => (estado.vencedor === null ? setConfirmarSaida(true) : onConfig())
+  useVoltar(sair)
+
   const visao = useMemo(() => visaoDe(estado, 0), [estado])
-  return <TelaPartida visao={visao} eu={0} agir={agirHumano} onNova={onNova} onSair={onConfig} />
+  return (
+    <>
+      <TelaPartida visao={visao} eu={0} agir={agirHumano} onNova={onNova} onSair={sair} />
+      {confirmarSaida && (
+        <Confirmar
+          titulo="Sair da partida?"
+          texto="Ela fica salva e você pode continuar depois."
+          nao="Continuar jogando"
+          sim="Sair"
+          onNao={() => setConfirmarSaida(false)}
+          onSim={onConfig}
+        />
+      )}
+    </>
+  )
 }

@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { DicaInstalar } from './components/DicaInstalar'
 import { Mascote } from './components/Mascote'
 import { Curiosidades } from './curiosidades/Curiosidades'
+import { chaveDoDia, dataCurta } from './curiosidades/dia'
 import { CartaoDesafio } from './games/adivinhai/desafio/CartaoDesafio'
 import { lerConfig } from './games/adivinhai/progresso'
 import { registrar } from './plataforma/metricas'
@@ -15,10 +16,7 @@ const Desafio = lazy(() => import('./games/adivinhai/desafio/Desafio').then((m) 
 const Perguntai = lazy(() => import('./games/perguntai/Perguntai').then((m) => ({ default: m.Perguntai })))
 const Online = lazy(() => import('./plataforma/online/Online').then((m) => ({ default: m.Online })))
 
-const EM_BREVE = [
-  { nome: 'Caça-palavras', emoji: '🔎' },
-  { nome: 'Forca', emoji: '🪢' },
-]
+const EM_BREVE = ['Caça-palavras', 'Forca']
 
 export default function App() {
   // link de convite: /sala/ABCD abre direto a sala, de qualquer jogo
@@ -31,7 +29,7 @@ export default function App() {
   } else if (jogo === 'cruzadas') tela = <PalavrasCruzadas onSair={() => setJogo(null)} />
   else if (jogo === 'adivinhai') tela = <Adivinhai onSair={() => setJogo(null)} />
   else if (jogo === 'perguntai') tela = <Perguntai onSair={() => setJogo(null)} />
-  else if (jogo === 'desafio') tela = <Desafio onSair={() => setJogo(null)} />
+  else if (jogo === 'desafio') tela = <Desafio onSair={() => setJogo(null)} onAdivinhai={() => setJogo('adivinhai')} />
   else
     tela = (
       <Home
@@ -60,8 +58,8 @@ function Home({ onJogar }: { onJogar: (id: string) => void }) {
 
       <DicaInstalar />
 
+      <h2 className="secao secao-hoje">Hoje · {dataCurta(chaveDoDia())}</h2>
       <CartaoDesafio onJogar={() => onJogar('desafio')} />
-
       <Curiosidades />
 
       <h2 className="secao">Jogos</h2>
@@ -96,19 +94,8 @@ function Home({ onJogar }: { onJogar: (id: string) => void }) {
             <span className="jogar">Jogar ▶</span>
           </button>
         </li>
-        {EM_BREVE.map((j) => (
-          <li key={j.nome}>
-            <div className="cartao-jogo breve" aria-disabled="true">
-              <span className="emoji">{j.emoji}</span>
-              <span className="textos">
-                <strong>{j.nome}</strong>
-                <small>Em breve</small>
-              </span>
-              <span className="cadeado" aria-hidden="true">🔒</span>
-            </div>
-          </li>
-        ))}
       </ul>
+      <p className="em-breve">Em breve: {EM_BREVE.join(' e ')}</p>
 
       <footer className="rodape">Jogaí · jogos de palavras e conhecimento</footer>
     </main>

@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { lerPartidaSalva } from '../../plataforma/partidaSalva'
+import { useVoltar } from '../../plataforma/voltar'
 import { Mascote } from '../../components/Mascote'
 import { BANCO } from './banco'
-import { Jogo } from './Jogo'
+import { Jogo, type CruzadinhaSalva } from './Jogo'
 import { gerarTabuleiroDenso } from './gerador'
 import { gravarMaterias, gravarVistas, lerMaterias, lerVistas } from './progresso'
 import { MATERIAS, type Materia, type Tabuleiro } from './types'
@@ -15,6 +17,9 @@ export function PalavrasCruzadas({ onSair }: { onSair: () => void }) {
   })
   const [tabuleiro, setTabuleiro] = useState<Tabuleiro | null>(null)
   const [rodada, setRodada] = useState(0)
+  const [retomar, setRetomar] = useState<CruzadinhaSalva | undefined>()
+  const salva = tabuleiro ? null : lerPartidaSalva<CruzadinhaSalva>('cruzadas')
+  useVoltar(onSair, !tabuleiro)
 
   function alternar(m: Materia) {
     setMaterias((atual) => {
@@ -37,6 +42,7 @@ export function PalavrasCruzadas({ onSair }: { onSair: () => void }) {
     const t = gerarTabuleiroDenso(pool, vistas, { tamanho: 11 })
     t.palavras.forEach((c) => vistas.add(c.palavra.id))
     gravarVistas(vistas)
+    setRetomar(undefined)
     setTabuleiro(t)
     setRodada((r) => r + 1)
   }
@@ -46,6 +52,7 @@ export function PalavrasCruzadas({ onSair }: { onSair: () => void }) {
       <Jogo
         key={rodada}
         tabuleiro={tabuleiro}
+        retomar={retomar}
         onNovo={iniciar}
         onConfig={() => setTabuleiro(null)}
       />
@@ -54,7 +61,7 @@ export function PalavrasCruzadas({ onSair }: { onSair: () => void }) {
 
   return (
     <main className="config">
-      <button className="voltar" onClick={onSair}>← Jogos</button>
+      <button className="voltar" onClick={onSair}>← Início</button>
       <div className="config-topo">
         <Mascote pose="escritor" tamanho={120} />
         <div>
@@ -74,7 +81,23 @@ export function PalavrasCruzadas({ onSair }: { onSair: () => void }) {
           </button>
         ))}
       </div>
-      <button className="primario" onClick={iniciar}>Jogar</button>
+      <div className="adv-ctas">
+        {salva && (
+          <button
+            className="primario adv-jogar"
+            onClick={() => {
+              setRetomar(salva)
+              setTabuleiro(salva.tabuleiro)
+              setRodada((r) => r + 1)
+            }}
+          >
+            Continuar cruzadinha ▶
+          </button>
+        )}
+        <button className={(salva ? 'secundario' : 'primario') + ' adv-jogar'} onClick={iniciar}>
+          {salva ? 'Nova cruzadinha' : 'Jogar'}
+        </button>
+      </div>
     </main>
   )
 }

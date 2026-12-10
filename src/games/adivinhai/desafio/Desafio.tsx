@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Confirmar } from '../../../components/Janela'
 import { Mascote } from '../../../components/Mascote'
+import { linkChatGPT } from '../../../curiosidades/ia'
+import { useVoltar } from '../../../plataforma/voltar'
 import { chaveDoDia } from '../../../curiosidades/dia'
 import { registrar } from '../../../plataforma/metricas'
 import { CARTAS } from '../cartas'
@@ -7,6 +10,7 @@ import { CATEGORIAS } from '../types'
 import {
   MAX_PISTAS,
   cartaDoDia,
+  desistir,
   msAteAmanha,
   novoDesafio,
   numeroDoDesafio,
@@ -27,7 +31,8 @@ function relogio(ms: number) {
   return `${dois(Math.floor(s / 3600))}:${dois(Math.floor(s / 60) % 60)}:${dois(s % 60)}`
 }
 
-export function Desafio({ onSair }: { onSair: () => void }) {
+export function Desafio({ onSair, onAdivinhai }: { onSair: () => void; onAdivinhai: () => void }) {
+  useVoltar(onSair)
   const chave = useMemo(() => chaveDoDia(), [])
   const carta = useMemo(() => cartaDoDia(chave, CARTAS), [chave])
   const pistas = useMemo(() => pistasDoDia(chave, carta), [chave, carta])
@@ -39,6 +44,7 @@ export function Desafio({ onSair }: { onSair: () => void }) {
   )
   const [texto, setTexto] = useState('')
   const [aviso, setAviso] = useState('')
+  const [confirmarDesistir, setConfirmarDesistir] = useState(false)
 
   const [comecouAgora] = useState(() => progresso.atual?.chave !== chave)
   useEffect(() => {
@@ -56,7 +62,10 @@ export function Desafio({ onSair }: { onSair: () => void }) {
 
   function enviar(e: FormEvent) {
     e.preventDefault()
-    if (!texto.trim()) return
+    if (!texto.trim()) {
+      setAviso('Escreva um palpite antes de chutar.')
+      return
+    }
     const novo = palpitar(estado, carta, texto)
     setAviso(novo.fim ? '' : `Não é "${texto.trim()}". Lá vai mais uma pista!`)
     setTexto('')
@@ -66,17 +75,17 @@ export function Desafio({ onSair }: { onSair: () => void }) {
   return (
     <main className="config desafio">
       <div className="desafio-topo">
-        <button className="voltar" onClick={onSair}>← Voltar</button>
+        <button className="voltar" onClick={onSair}>← Início</button>
         <span className="curio-tag">{categoria?.emoji} {categoria?.nome}</span>
       </div>
       <h1 className="desafio-titulo">Desafio do dia <small>#{numeroDoDesafio(chave)}</small></h1>
 
       {estado.fim ? (
-        <Resultado estado={estado} resposta={carta.resposta} dias={progresso.dias} />
+        <Resultado estado={estado} resposta={carta.resposta} pistas={pistas} dias={progresso.dias} onAdivinhai={onAdivinhai} />
       ) : (
         <>
           <p className="desafio-casas" aria-label={`Pista ${estado.reveladas} de ${MAX_PISTAS}`}>
-            <span aria-hidden="true">{quadradinhos(estado)}</span> pista {estado.reveladas} de {MAX_PISTAS}
+            <span aria-hidden="true">{quadradinhos(estado, '🟨')}</span> pista {estado.reveladas} de {MAX_PISTAS}
           </p>
           <ol className="desafio-pistas">
             {pistas.slice(0, estado.reveladas).map((p, i) => (
@@ -93,25 +102,46 @@ export function Desafio({ onSair }: { onSair: () => void }) {
               onChange={(e) => setTexto(e.target.value)}
               placeholder="Seu palpite…"
               aria-label="Seu palpite"
+              aria-describedby="desafio-ajuda"
               autoComplete="off"
               enterKeyHint="send"
             />
             <div className="desafio-botoes">
-              <button className="primario" type="submit" disabled={!texto.trim()}>Chutar</button>
+              <button className="primario" type="submit">Chutar</button>
               <button
                 className="secundario"
                 type="button"
+                disabled={estado.reveladas >= MAX_PISTAS}
                 onClick={() => {
                   setAviso('')
                   atualizar(revelar(estado))
                 }}
               >
-                {estado.reveladas >= MAX_PISTAS ? 'Desistir' : 'Mais uma pista'}
+                {estado.reveladas >= MAX_PISTAS ? 'Última pista' : 'Mais uma pista'}
               </button>
             </div>
+            <small id="desafio-ajuda" className="desafio-ajuda">
+              Chute errado revela a próxima pista. Acento e maiúscula não importam.
+            </small>
           </form>
           {estado.palpites.length > 0 && (
             <p className="desafio-errados">Errados: {estado.palpites.join(', ')}</p>
+          )}
+          <button className="desafio-desistir" type="button" onClick={() => setConfirmarDesistir(true)}>
+            Desistir de hoje
+          </button>
+          {confirmarDesistir && (
+            <Confirmar
+              titulo="Desistir do desafio de hoje?"
+              texto="A resposta aparece e o dia conta como não acertado. Amanhã tem outro."
+              nao="Continuar tentando"
+              sim="Desistir"
+              onNao={() => setConfirmarDesistir(false)}
+              onSim={() => {
+                setConfirmarDesistir(false)
+                atualizar(desistir(estado))
+              }}
+            />
           )}
         </>
       )}
@@ -119,7 +149,19 @@ export function Desafio({ onSair }: { onSair: () => void }) {
   )
 }
 
-function Resultado({ estado, resposta, dias }: { estado: EstadoDesafio; resposta: string; dias: Record<string, { acertou: boolean; pistas: number }> }) {
+function Resultado({
+  estado,
+  resposta,
+  pistas,
+  dias,
+  onAdivinhai,
+}: {
+  estado: EstadoDesafio
+  resposta: string
+  pistas: string[]
+  dias: Record<string, { acertou: boolean; pistas: number }>
+  onAdivinhai: () => void
+}) {
   const seq = sequencia(dias, estado.chave)
   const { jogados, acertos } = resumo(dias)
   const [falta, setFalta] = useState(() => msAteAmanha())
@@ -160,6 +202,7 @@ function Resultado({ estado, resposta, dias }: { estado: EstadoDesafio; resposta
       <div className="desafio-resposta">
         <small>A resposta era</small>
         <strong>{resposta}</strong>
+        <a href={linkChatGPT(resposta)} target="_blank" rel="noopener noreferrer">Saber mais ↗</a>
       </div>
       <pre className="desafio-placar" aria-label="Resultado para compartilhar">{quadradinhos(estado)}</pre>
       <div className="desafio-numeros">
@@ -173,6 +216,18 @@ function Resultado({ estado, resposta, dias }: { estado: EstadoDesafio; resposta
       <p className="desafio-proximo">
         {virou ? 'O novo desafio já saiu: volte ao início para jogar.' : `Próximo desafio em ${relogio(falta)}`}
       </p>
+      <details className="desafio-todas">
+        <summary>Ver as {MAX_PISTAS} pistas</summary>
+        <ol>
+          {pistas.map((p, i) => (
+            <li key={i}>
+              <small>Pista {i + 1} · {DIF[i]}</small>
+              {p}
+            </li>
+          ))}
+        </ol>
+      </details>
+      <button className="secundario" onClick={onAdivinhai}>Jogar uma partida de Adivinhaí</button>
     </section>
   )
 }

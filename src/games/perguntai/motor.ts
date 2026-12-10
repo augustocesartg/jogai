@@ -30,6 +30,8 @@ export interface OpcoesPartida {
   usadas?: string[]
   /** fichas necessárias para vencer (6 no jogo de tabuleiro) */
   fichasParaVencer?: number
+  /** quem começa (padrão: sorteado) */
+  inicio?: number
 }
 
 /** Peso de cada nível de pergunta no sorteio, conforme a dificuldade escolhida. */
@@ -92,7 +94,8 @@ function sortear(e: Estado, categoria: Categoria, perguntas: Pergunta[], rng: Rn
 export function criarPartida(jogadores: ConfigJogador[], rng: Rng, opcoes: OpcoesPartida = {}): Estado {
   const nivel = opcoes.nivel ?? 'medio'
   // no tabuleiro quem tira a Coroa primeiro começa: equivale a sortear quem inicia
-  const inicio = Math.floor(rng() * jogadores.length)
+  const sorteado = Math.floor(rng() * jogadores.length)
+  const inicio = opcoes.inicio !== undefined && opcoes.inicio < jogadores.length ? opcoes.inicio : sorteado
   const e: Estado = {
     jogadores: jogadores.map((j, i) => ({
       id: `j${i}`,

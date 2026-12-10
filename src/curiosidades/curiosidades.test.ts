@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CURIOSIDADES } from './banco'
 import { chaveDoDia, curiosidadeDoDia, dataCurta, numeroDoDia } from './dia'
 import { linkChatGPT } from './ia'
-import { converter } from './nesteDia'
+import { converter, limparTexto } from './nesteDia'
 
 describe('banco de curiosidades', () => {
   it('tem todos os campos, títulos únicos e resumo curto', () => {
@@ -87,5 +87,17 @@ describe('saber mais e neste dia', () => {
     expect(fatos[0].artigo?.titulo).toBe('An Unearthly Child')
     expect(fatos[0].artigo?.imagem).toBe('https://x/y.jpg')
     expect(converter({})).toEqual([])
+  })
+})
+
+describe('limpeza do texto da Wikipédia', () => {
+  it('tira parênteses e pontuação solta', () => {
+    expect(limparTexto('O Japão ataca Pearl Harbor (imagem), na ilha de Oahu.')).toBe('O Japão ataca Pearl Harbor, na ilha de Oahu.')
+    expect(limparTexto('Andrew (nascido Andrew Patrick David);, mais tarde rei.')).toBe('Andrew, mais tarde rei.')
+  })
+  it('corta em frases sem quebrar abreviações', () => {
+    expect(limparTexto('Cerca de 1754 a.C., um rei gravou leis. Outra. Mais uma. A quarta.', 3)).toBe(
+      'Cerca de 1754 a.C., um rei gravou leis. Outra. Mais uma.',
+    )
   })
 })
