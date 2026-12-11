@@ -1,3 +1,4 @@
+import { IconWorld } from '@tabler/icons-react'
 import { useState } from 'react'
 import { Mascote } from '../../components/Mascote'
 import { useVoltar } from '../../plataforma/voltar'
@@ -111,7 +112,7 @@ export function Configuracao({ onJogar, onOnline, onSair, onContinuar }: Props) 
           {onContinuar ? 'Nova partida' : 'Jogar'}
         </button>
       </div>
-      <button className="secundario" onClick={online}>🌐 Jogar online com amigos</button>
+      <button className="secundario" onClick={online}><IconWorld size={20} aria-hidden="true" /> Jogar online com amigos</button>
 
     </main>
   )

@@ -1,3 +1,4 @@
+import { IconBulb, IconCheck, IconRefresh } from '@tabler/icons-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Confirmar } from '../../components/Janela'
 import { Mascote } from '../../components/Mascote'
@@ -256,8 +257,8 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
       />
 
       <div className="acoes">
-        <button onClick={revelar}>💡 Revelar letra</button>
-        <button onClick={tentarNovo}>🔄 Novo jogo</button>
+        <button onClick={revelar}><IconBulb size={20} aria-hidden="true" /> Revelar letra</button>
+        <button onClick={tentarNovo}><IconRefresh size={20} aria-hidden="true" /> Novo jogo</button>
       </div>
 
       {venceu && !resumoFechado && (
@@ -272,11 +273,11 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
                 <dd>{formatarTempo((fim ?? inicio) - inicio)}</dd>
               </div>
               <div>
-                <dt>✅ Acertos</dt>
+                <dt><IconCheck size={18} aria-hidden="true" /> Acertos</dt>
                 <dd>{resolvidas.size}/{palavras.length}</dd>
               </div>
               <div>
-                <dt>💡 Ajudas</dt>
+                <dt><IconBulb size={18} aria-hidden="true" /> Ajudas</dt>
                 <dd>{ajudas}</dd>
               </div>
             </dl>

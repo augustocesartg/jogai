@@ -1,4 +1,5 @@
 import type { JogoCliente } from './jogo'
+import { etopCliente } from '../games/e-top/online'
 import { adivinhaiCliente } from '../games/adivinhai/online'
 import { perguntaiCliente } from '../games/perguntai/online'
 
@@ -6,4 +7,5 @@ import { perguntaiCliente } from '../games/perguntai/online'
 export const JOGOS_CLIENTE: Record<string, JogoCliente> = {
   adivinhai: adivinhaiCliente,
   perguntai: perguntaiCliente,
+  etop: etopCliente,
 }

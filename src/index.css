@@ -8,20 +8,6 @@
   --palavra: #e0e7ff;
   --certa: #bbf7d0;
   --borda: #c7c9d1;
-  color-scheme: light dark;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14161c;
-    --card: #1e222b;
-    --texto: #eceef3;
-    --suave: #9aa1ae;
-    --primaria: #818cf8;
-    --foco: #854d0e;
-    --palavra: #2e3560;
-    --certa: #14532d;
-    --borda: #3a3f4b;
-  }
 }
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }
@@ -121,10 +107,6 @@ body {
 }
 .cartao-jogo.destaque small { color: #e0e7ff; }
 .cartao-jogo.destaque:active { transform: translateY(4px); box-shadow: 0 1px 0 #3730a3; }
-.cartao-jogo .jogar {
-  background: var(--amarelo); color: #1f2430; font-weight: 700;
-  padding: 8px 12px; border-radius: 10px; font-size: 0.9rem; white-space: nowrap;
-}
 .rodape { margin-top: 36px; text-align: center; color: var(--suave); font-size: 0.8rem; }
 
 .config-topo { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }

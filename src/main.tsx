@@ -5,6 +5,8 @@ import '@fontsource/fredoka/latin-500.css'
 import '@fontsource/fredoka/latin-600.css'
 import '@fontsource/fredoka/latin-700.css'
 import './adesivos.css'
+import './tema-escuro.css'
+import './plataforma/tema'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(

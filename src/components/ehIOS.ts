@@ -9,3 +9,11 @@ export function ehIOS(userAgent: string, plataforma: string, toques: number): bo
 export function ehAndroid(userAgent: string): boolean {
   return /Android/.test(userAgent)
 }
+
+/** O Jogaí já está aberto como app instalado (tela inicial do celular). */
+export function appInstalado(): boolean {
+  return (
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches)
+  )
+}

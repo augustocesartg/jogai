@@ -1,3 +1,4 @@
+import { IconBomb, IconCheck, IconCircleNumber2, IconCrown, IconHeartHandshake, IconPlayerSkipForward, IconRobot, IconRotateClockwise, IconSparkles, IconSwords, IconVolume, IconVolumeOff, IconX } from '@tabler/icons-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Mascote } from '../../components/Mascote'
 import { categoriasLivres, desafiosPossiveis } from './motor'
@@ -20,7 +21,7 @@ export type AcaoUI = SemJogador<Acao>
 
 interface Aviso {
   id: number
-  icone: string
+  icone: ReactNode
   texto: string
   detalhe?: string
   tom: 'ok' | 'ruim' | 'info' | 'comando'
@@ -58,25 +59,30 @@ function avisosDe(e: Visao, eu: number, proximoId: () => number): Aviso[] {
     if (ev.tipo === 'giro') {
       lista.push(
         ev.resultado === 'coroa'
-          ? { icone: '👑', texto: `${quem(ev.jogador)} tirou a Coroa!`, detalhe: 'Escolhe a categoria da ficha', tom: 'comando', ms: 1900 }
+          ? { icone: <IconCrown size={34} />, texto: `${quem(ev.jogador)} tirou a Coroa!`, detalhe: 'Escolhe a categoria da ficha', tom: 'comando', ms: 1900 }
           : { icone: cat(ev.resultado).emoji, texto: `${quem(ev.jogador)} tirou ${cat(ev.resultado).nome}`, tom: 'info', ms: 1700 },
       )
     } else if (ev.tipo === 'acerto') {
-      if (!temFicha(ev.jogador)) lista.push({ icone: '✅', texto: `${quem(ev.jogador)} acertou!`, tom: 'ok', ms: 1500 })
+      if (!temFicha(ev.jogador)) lista.push({ icone: <IconCheck size={34} />, texto: `${quem(ev.jogador)} acertou!`, tom: 'ok', ms: 1500 })
     } else if (ev.tipo === 'erro') {
-      lista.push({ icone: '❌', texto: `${quem(ev.jogador)} errou`, detalhe: ev.segundaChance ? 'Ainda tem outra chance' : undefined, tom: 'ruim', ms: 1500 })
+      lista.push({ icone: <IconX size={34} />, texto: `${quem(ev.jogador)} errou`, detalhe: ev.segundaChance ? 'Ainda tem outra chance' : undefined, tom: 'ruim', ms: 1500 })
     } else if (ev.tipo === 'ficha') {
       lista.push({ icone: cat(ev.categoria).emoji, texto: `${quem(ev.jogador)} ganhou a ficha de ${cat(ev.categoria).nome}!`, tom: 'ok', ms: 2300 })
     } else if (ev.tipo === 'duelo') {
-      lista.push({ icone: '⚔️', texto: `Duelo! ${quem(ev.desafiante)} x ${quem(ev.alvo)}`, tom: 'comando', ms: 2000 })
+      lista.push({ icone: <IconSwords size={34} />, texto: `Duelo! ${quem(ev.desafiante)} x ${quem(ev.alvo)}`, tom: 'comando', ms: 2000 })
     } else if (ev.tipo === 'especial') {
-      lista.push({ icone: '✨', texto: `${quem(ev.jogador)} usou ${TEXTO_ESPECIAL[ev.especial]}`, tom: 'info', ms: 1500 })
+      lista.push({ icone: <IconSparkles size={34} />, texto: `${quem(ev.jogador)} usou ${TEXTO_ESPECIAL[ev.especial]}`, tom: 'info', ms: 1500 })
     }
   }
   return lista.map((a) => ({ ...a, id: proximoId() }))
 }
 
-const ICONE_ESPECIAL: Record<Especial, string> = { bomba: '💣', chanceDupla: '✌️', tiroExtra: '🎡', passar: '⏭️' }
+const ICONE_ESPECIAL: Record<Especial, ReactNode> = {
+  bomba: <IconBomb size={20} />,
+  chanceDupla: <IconCircleNumber2 size={20} />,
+  tiroExtra: <IconRotateClockwise size={20} />,
+  passar: <IconPlayerSkipForward size={20} />,
+}
 const AJUDA_ESPECIAL: Record<Especial, string> = {
   bomba: 'tira 2 alternativas erradas',
   chanceDupla: 'dá uma segunda tentativa',
@@ -97,22 +103,22 @@ function podeEspecial(e: Visao, eu: number, esp: Especial): boolean {
   return true
 }
 
-function textoResultado(e: Visao, eu: number): { icone: string; texto: string; tom: 'ok' | 'ruim' | 'info' } {
+function textoResultado(e: Visao, eu: number): { icone: ReactNode; texto: string; tom: 'ok' | 'ruim' | 'info' } {
   const r = e.resultado
   const quem = (i: number) => (i === eu ? 'Você' : e.jogadores[i].nome)
   if (!r) return { icone: '', texto: '', tom: 'info' }
   if (r.tipo === 'acerto') {
-    return { icone: '✅', texto: `${quem(r.jogador)} acertou${r.chegouCoroa ? ' e chegou à Coroa!' : ' e avançou na trilha.'}`, tom: 'ok' }
+    return { icone: <IconCheck size={34} />, texto: `${quem(r.jogador)} acertou${r.chegouCoroa ? ' e chegou à Coroa!' : ' e avançou na trilha.'}`, tom: 'ok' }
   }
   if (r.tipo === 'ficha') return { icone: cat(r.categoria).emoji, texto: `${quem(r.jogador)} conquistou a ficha de ${cat(r.categoria).nome}!`, tom: 'ok' }
   if (r.tipo === 'erro') {
     const volta = r.valor === 'ficha-trilha' ? ' Volta ao início da trilha.' : ''
-    return { icone: '❌', texto: `${quem(r.jogador)} ${r.semResposta ? 'ficou sem responder' : 'errou'}.${volta}`, tom: 'ruim' }
+    return { icone: <IconX size={34} />, texto: `${quem(r.jogador)} ${r.semResposta ? 'ficou sem responder' : 'errou'}.${volta}`, tom: 'ruim' }
   }
-  if (r.vencedor === null) return { icone: '🤝', texto: 'Ninguém acertou o duelo. Nada muda.', tom: 'info' }
+  if (r.vencedor === null) return { icone: <IconHeartHandshake size={34} />, texto: 'Ninguém acertou o duelo. Nada muda.', tom: 'info' }
   const perdedor = r.vencedor === r.desafiante ? r.alvo : r.desafiante
   const ficha = r.vencedor === r.desafiante ? r.premio : r.aposta
-  return { icone: '⚔️', texto: `${quem(r.vencedor)} venceu o duelo e levou a ficha de ${cat(ficha).nome} de ${quem(perdedor)}.`, tom: 'ok' }
+  return { icone: <IconSwords size={34} />, texto: `${quem(r.vencedor)} venceu o duelo e levou a ficha de ${cat(ficha).nome} de ${quem(perdedor)}.`, tom: 'ok' }
 }
 
 /** Frase do mascote depois de uma jogada sua (null = não é com você). */
@@ -153,7 +159,7 @@ function Trilha({ posicao }: { posicao: number }) {
     <span className="pg-trilha" aria-label={posicao >= CASAS_TRILHA - 1 ? 'Na Coroa' : `Casa ${posicao + 1} de ${CASAS_TRILHA}`}>
       {Array.from({ length: CASAS_TRILHA }, (_, i) => (
         <i key={i} className={(i <= posicao ? 'feita ' : '') + (i === CASAS_TRILHA - 1 ? 'coroa' : '')}>
-          {i === CASAS_TRILHA - 1 ? '👑' : ''}
+          {i === CASAS_TRILHA - 1 ? <IconCrown size={14} aria-hidden="true" /> : ''}
         </i>
       ))}
     </span>
@@ -295,7 +301,7 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
             setSom(!som)
           }}
         >
-          {som ? '🔊' : '🔇'}
+          {som ? <IconVolume size={22} aria-hidden="true" /> : <IconVolumeOff size={22} aria-hidden="true" />}
         </button>
       </header>
 
@@ -303,7 +309,7 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
         {e.jogadores.map((j, i) => (
           <li key={j.id} className={(e.vez === i && e.vencedor === null ? 'vez' : '') + (i === eu ? ' eu' : '')}>
             <span className="adv-ponto" style={{ background: j.cor }} />
-            <span className="pg-nome">{i === eu ? 'Você' : j.nome}{j.bot ? ' 🤖' : ''}</span>
+            <span className="pg-nome">{i === eu ? 'Você' : j.nome}{j.bot && <> <IconRobot className="bot" size={16} aria-label="bot" /></>}</span>
             <span className="pg-grupo">
               <small className="pg-rotulo">Trilha</small>
               <Trilha posicao={j.trilha} />
@@ -351,7 +357,7 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
               {CATEGORIAS.map((c) => (
                 <li key={c.id}>{c.emoji} {c.nome}</li>
               ))}
-              <li>👑 Coroa</li>
+              <li><IconCrown size={16} aria-hidden="true" /> Coroa</li>
             </ul>
           </div>
         )}
@@ -394,7 +400,7 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
                         className="secundario"
                         onClick={() => agir({ tipo: 'desafiar', alvo: d.alvo, aposta: d.aposta, premio: d.premio })}
                       >
-                        ⚔️ {e.jogadores[d.alvo].nome}: levo {cat(d.premio).emoji} {cat(d.premio).nome}, arrisco {cat(d.aposta).emoji} {cat(d.aposta).nome}
+                        <IconSwords size={16} aria-hidden="true" /> {e.jogadores[d.alvo].nome}: levo {cat(d.premio).emoji} {cat(d.premio).nome}, arrisco {cat(d.aposta).emoji} {cat(d.aposta).nome}
                       </button>
                     ))}
                   </div>
@@ -413,7 +419,7 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
 
         {e.fase === 'duelo' && p && e.duelo && (
           <>
-            <h2>⚔️ Duelo: {e.duelo.desafiante === eu ? 'Você' : e.jogadores[e.duelo.desafiante].nome} x {e.duelo.alvo === eu ? 'Você' : e.jogadores[e.duelo.alvo].nome}</h2>
+            <h2><IconSwords size={22} aria-hidden="true" /> Duelo: {e.duelo.desafiante === eu ? 'Você' : e.jogadores[e.duelo.desafiante].nome} x {e.duelo.alvo === eu ? 'Você' : e.jogadores[e.duelo.alvo].nome}</h2>
             <p className="pg-meta">Quem acertar primeiro leva a ficha de {cat(e.duelo.premio).emoji} {cat(e.duelo.premio).nome}.</p>
             <CartaPergunta
               p={p}
@@ -444,7 +450,7 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
               <div className="pg-acoes">
                 {podeEspecial(e, eu, 'tiroExtra') && (
                   <button className="secundario" onClick={() => agir({ tipo: 'usarEspecial', especial: 'tiroExtra' })}>
-                    🎡 Tiro extra: jogar de novo
+                    <IconRotateClockwise size={18} aria-hidden="true" /> Tiro extra: jogar de novo
                   </button>
                 )}
                 <button className="primario" onClick={() => agir({ tipo: 'seguir' })}>Continuar</button>

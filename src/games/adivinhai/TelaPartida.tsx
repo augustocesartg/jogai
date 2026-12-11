@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { IconAlarm, IconCards, IconConfetti, IconDice, IconEyeOff, IconPlayerPause, IconPlayerTrackNext, IconPlayerTrackPrev, IconRepeat, IconRobot, IconVolume, IconVolumeOff, IconX } from '@tabler/icons-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Mascote } from '../../components/Mascote'
 import { TEXTO_COMANDO } from './motor'
 import { definirSom, somLigado, tocar, type Som } from './sons'
@@ -8,7 +9,7 @@ import type { Visao } from './visao'
 
 interface Aviso {
   id: number
-  icone: string
+  icone: ReactNode
   texto: string
   detalhe?: string
   tom: 'ok' | 'ruim' | 'comando' | 'info'
@@ -40,18 +41,18 @@ function avisosDe(e: Visao, eu: number, mediadorAndou: boolean, proximoId: () =>
   const lista: Omit<Aviso, 'id'>[] = e.eventos.map((ev) => {
     if (ev.tipo === 'comando') {
       const n = quem(ev.jogador)
-      if (ev.comando === 'perca') return { icone: '⏸️', texto: `${n} perde a vez!`, detalhe: med, tom: 'ruim', ms: 1800 }
-      if (ev.comando === 'avance2') return { icone: '⏩', texto: `${n} avança 2 casas!`, detalhe: med, tom: 'ok', ms: 1800 }
-      if (ev.comando === 'volte1') return { icone: '⏪', texto: `${n} volta 1 casa!`, detalhe: med, tom: 'ruim', ms: 1800 }
-      return { icone: '🔁', texto: `${n} escolhe outro número!`, detalhe: med, tom: 'comando', ms: 1800 }
+      if (ev.comando === 'perca') return { icone: <IconPlayerPause size={34} />, texto: `${n} perde a vez!`, detalhe: med, tom: 'ruim', ms: 1800 }
+      if (ev.comando === 'avance2') return { icone: <IconPlayerTrackNext size={34} />, texto: `${n} avança 2 casas!`, detalhe: med, tom: 'ok', ms: 1800 }
+      if (ev.comando === 'volte1') return { icone: <IconPlayerTrackPrev size={34} />, texto: `${n} volta 1 casa!`, detalhe: med, tom: 'ruim', ms: 1800 }
+      return { icone: <IconRepeat size={34} />, texto: `${n} escolhe outro número!`, detalhe: med, tom: 'comando', ms: 1800 }
     }
-    if (ev.tipo === 'acerto') return { icone: '🎉', texto: `${quem(ev.jogador)} acertou!`, detalhe: `+${ev.casas} casas`, tom: 'ok', ms: 2300 }
+    if (ev.tipo === 'acerto') return { icone: <IconConfetti size={34} />, texto: `${quem(ev.jogador)} acertou!`, detalhe: `+${ev.casas} casas`, tom: 'ok', ms: 2300 }
     if (ev.tipo === 'erro') {
-      return { icone: ev.passou ? '🙈' : '❌', texto: `${quem(ev.jogador)} ${ev.passou ? 'passou' : 'errou'}`, detalhe: med, tom: 'ruim', ms: 1500 }
+      return { icone: ev.passou ? <IconEyeOff size={34} /> : <IconX size={34} />, texto: `${quem(ev.jogador)} ${ev.passou ? 'passou' : 'errou'}`, detalhe: med, tom: 'ruim', ms: 1500 }
     }
-    if (ev.tipo === 'esgotou') return { icone: '⏰', texto: 'As 20 pistas acabaram!', detalhe: 'Ninguém acertou', tom: 'ruim', ms: 2100 }
+    if (ev.tipo === 'esgotou') return { icone: <IconAlarm size={34} />, texto: 'As 20 pistas acabaram!', detalhe: 'Ninguém acertou', tom: 'ruim', ms: 2100 }
     const cat = CATEGORIAS.find((c) => c.id === e.rodada.categoria)!
-    return { icone: '🃏', texto: `Rodada ${ev.numero}`, detalhe: `${cat.emoji} ${cat.nome}`, tom: 'info', ms: 1700 }
+    return { icone: <IconCards size={34} />, texto: `Rodada ${ev.numero}`, detalhe: `${cat.emoji} ${cat.nome}`, tom: 'info', ms: 1700 }
   })
   return lista.map((a) => ({ ...a, id: proximoId() }))
 }
@@ -139,7 +140,7 @@ export function TelaPartida({ visao: estado, eu, fimEm, agir, onNova, esperaNova
             setSom(!som)
           }}
         >
-          {som ? '🔊' : '🔇'}
+          {som ? <IconVolume size={22} aria-hidden="true" /> : <IconVolumeOff size={22} aria-hidden="true" />}
         </button>
         <span className="adv-categoria">{categoria.emoji} {categoria.nome}</span>
       </header>
@@ -162,7 +163,7 @@ export function TelaPartida({ visao: estado, eu, fimEm, agir, onNova, esperaNova
         {estado.jogadores.map((j, i) => (
           <li key={`${j.id}:${j.pos}`} className={(r.vez === i && r.fase !== 'fim' ? 'vez' : '') + (j.pos > 0 ? ' pulso' : '')}>
             <span className="adv-ponto" style={{ background: j.cor }} />
-            {j.nome}{j.bot ? ' 🤖' : ''}{i === eu && eu > 0 && j.nome !== 'Você' ? ' (você)' : ''} <b>{Math.min(j.pos, CASAS)}</b>
+            {j.nome}{j.bot && <> <IconRobot className="bot" size={16} aria-label="bot" /></>}{i === eu && eu > 0 && j.nome !== 'Você' ? ' (você)' : ''} <b>{Math.min(j.pos, CASAS)}</b>
           </li>
         ))}
         <li key={`mediador:${estado.mediador}`} className={estado.mediador > 0 ? 'pulso' : ''}>
@@ -253,7 +254,7 @@ export function TelaPartida({ visao: estado, eu, fimEm, agir, onNova, esperaNova
               return (
                 <li key={n} className={item.tipo === 'comando' ? 'comando' : ''}>
                   <b>{n}</b>{' '}
-                  {item.tipo === 'pista' ? item.texto : `🎲 ${TEXTO_COMANDO[item.comando]}`}
+                  {item.tipo === 'pista' ? item.texto : <><IconDice size={16} aria-hidden="true" /> {TEXTO_COMANDO[item.comando]}</>}
                 </li>
               )
             })}

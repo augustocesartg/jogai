@@ -1,0 +1,107 @@
+/* ===== estilo adesivos, tema escuro =====
+   Ativo quando <html> tem a classe "escuro" (src/plataforma/tema.ts). A mesa fica escura; os adesivos coloridos
+   continuam chapados, com texto de tinta e contorno quase preto. As superfícies neutras (cartões, campos, listas)
+   viram roxo-escuro com texto creme e contorno roxo-claro. */
+
+html.escuro {
+  --bg: #140e2e;
+  --card: #221a4a;
+  --card-2: #2b2257;
+  --texto: #fff3d6;
+  --suave: #b9b0de;
+  --primaria: #a99cff;
+  --borda: #4a3f86;
+  --contorno-neutro: #4a3f86;
+  --sombra-cor: #05030f;
+  --borda-grossa: 2.5px solid var(--sombra-cor);
+  --sombra: 3px 4px 0 var(--sombra-cor);
+  --sombra-p: 2px 3px 0 var(--sombra-cor);
+  --cream: var(--bg);
+  color-scheme: dark;
+}
+
+/* superfícies neutras: fundo de cartão, texto creme, contorno visível no escuro */
+html.escuro :is(.cartao-curio, .dica-ativa, .acoes button, .adv-painel, .pg-painel, .vitoria-tela, .chip:not(.ativo),
+  .adv-stepper button, .adv-som, .adv-config input, .adv-form input, .pg-opcao, .pg-curinga, .adv-numeros button,
+  .adv-placar li, .pg-placar li, .et-placar li, .adv-lista-sala li, .secundario, .adv-final li, .balao,
+  .desafio-pistas li, .desafio-resposta, .desafio-numeros div, .desafio-todas li, .desafio-form input, .et-dito,
+  .janela-outro, .janela-fechar, .dica-instalar-fechar, .adv-fimbarra) {
+  background: var(--card); color: var(--texto); border-color: var(--contorno-neutro);
+}
+html.escuro .janela { background: var(--bg); color: var(--texto); border-color: var(--contorno-neutro); }
+html.escuro .janela-rodape { background: linear-gradient(to bottom, rgba(20, 14, 46, 0), var(--bg) 12px); }
+html.escuro .janela-fundo, html.escuro .vitoria-fundo { background: rgba(5, 3, 15, 0.7); }
+html.escuro .janela-alca { background: var(--suave); }
+html.escuro .desafio-form { border-top-color: var(--contorno-neutro); }
+
+/* estados com cor clara dentro de superfícies neutras: o texto volta a ser de tinta */
+html.escuro :is(.adv-placar li.vez, .pg-placar li.vez, .et-placar li.vez, .desafio-pistas li.nova, .et-dito.confirmado,
+  .adv-config input:focus, .adv-form input:focus, .pg-opcao.certa, .pg-opcao.errada, .adv-fimbarra) {
+  color: var(--ink);
+}
+html.escuro :is(.adv-placar li.vez, .pg-placar li.vez, .et-placar li.vez) :is(small, .pg-rotulo) { color: #5f5683; }
+html.escuro .adv-fimbarra { background: var(--y-soft); }
+html.escuro :is(.adv-placar li.vez, .pg-placar li.vez, .et-placar li.vez) { background: var(--y-soft); }
+html.escuro .desafio-pistas li.nova { background: var(--y-soft); }
+html.escuro .desafio-pistas li.nova small { color: #5f5683; }
+html.escuro .et-dito.confirmado { background: var(--m-soft); }
+html.escuro .pg-opcao.certa { background: var(--m); }
+html.escuro .pg-opcao.errada { background: var(--p); }
+html.escuro :is(.adv-config input:focus, .adv-form input:focus) { background: var(--y-soft); }
+
+/* adesivos coloridos: contorno e texto de tinta, como no claro */
+html.escuro :is(.primario, .chip.ativo, .cartao-jogo, .adv-rodada.titulo-vez, .adv-aviso, .adv-categoria, .pg-cat,
+  .resumo div, .dica-instalar) {
+  color: var(--ink);
+}
+html.escuro .primario:disabled, html.escuro :is(.secundario, .adv-stepper button):disabled { background: #2a2350; color: #8f86b8; }
+html.escuro .adv-aviso small { color: #5f5683; }
+
+/* texto de tinta solto na página vira creme */
+html.escuro :is(.voltar, .logo, .adv-resposta, .vitoria-tela h2, .cartao-curio small, .pg-texto, .adv-pista) { color: var(--texto); }
+html.escuro :is(.logo, .vitoria-tela h2, .adv-resposta) {
+  background: linear-gradient(transparent 62%, rgba(255, 200, 61, 0.38) 62% 92%, transparent 92%);
+}
+html.escuro .cartao-curio.curiosidade { background: #2e2550; }
+html.escuro .balao::before { border-right-color: var(--contorno-neutro); }
+html.escuro .balao::after { border-right-color: var(--card); }
+
+/* cartões escuros (desafio do dia, carta do É top): destacam-se pelo contorno creme */
+html.escuro :is(.cartao-desafio, .et-carta) { background: var(--card-2); border-color: var(--texto); }
+html.escuro .desafio-chamada { border-color: var(--texto); }
+
+/* cores de aviso mais claras para ler no escuro */
+html.escuro .adv-resultado.ok { color: var(--m); }
+html.escuro :is(.adv-erro, .adv-contagem.urgente, .desafio-aviso) { color: #ff8fb8; }
+html.escuro .janela-link, html.escuro .desafio-resposta a { color: var(--texto); }
+html.escuro .et-blefes { color: var(--ink); }
+html.escuro .et-lista li.dito { color: var(--texto); }
+html.escuro .adv-numeros button:disabled { background: transparent; }
+html.escuro .et-coracoes { color: #ff6b9a; }
+html.escuro .et-coracoes i:not(.tem) { color: #5f5683; }
+
+/* peças pequenas dos tabuleiros */
+html.escuro :is(.pg-trilha i, .pg-fichas i, .adv-casa) { background: var(--card-2); border-color: var(--contorno-neutro); }
+html.escuro .pg-trilha i.feita { background: var(--v); }
+html.escuro .pg-trilha i.coroa.feita { background: var(--y); }
+html.escuro .adv-casa.marco { background: #4a3f86; }
+html.escuro .adv-casa.meta { background: var(--y); }
+html.escuro :is(.adv-ponto, .adv-peao, .adv-lista-sala .ponto) { border-color: var(--texto); }
+
+/* cruzadinha: casas escuras, letras creme; casas em destaque continuam claras com letra de tinta */
+html.escuro .grade { border-color: var(--contorno-neutro); background: var(--sombra-cor); }
+html.escuro .vazia { background: var(--sombra-cor); }
+html.escuro .casa { background: var(--card-2); color: var(--texto); box-shadow: inset 0 0 0 0.5px rgba(185, 176, 222, 0.35); }
+html.escuro .casa .num { color: var(--suave); }
+html.escuro .casa.na-palavra { background: #3c4f8f; }
+html.escuro :is(.casa.foco, .casa.certa) { color: var(--ink); }
+html.escuro .casa.foco { background: var(--y); }
+html.escuro .casa.certa { background: var(--m-soft); }
+html.escuro .casa.certa.na-palavra { background: var(--m); }
+html.escuro :is(.casa.foco, .casa.certa) .num { color: var(--ink); }
+html.escuro .dicas li button { border-bottom-color: #4a3f86; }
+
+/* configurações e engrenagem */
+html.escuro .engrenagem { border-color: var(--contorno-neutro); }
+html.escuro .grupo-config { border-color: var(--contorno-neutro); }
+html.escuro .interruptor:not(.ligado) { background: #4a3f86; }

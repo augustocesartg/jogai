@@ -1,3 +1,4 @@
+import { IconCalendarStar, IconFlame } from '@tabler/icons-react'
 import { useMemo } from 'react'
 import { chaveDoDia } from '../../../curiosidades/dia'
 import { numeroDoDesafio } from './regras'
@@ -21,9 +22,9 @@ export function CartaoDesafio({ onJogar }: { onJogar: () => void }) {
     <button className="cartao-desafio" onClick={onJogar}>
       <span className="curio-linha">
         <strong className="desafio-nome">
-          Desafio do dia <span>#{numeroDoDesafio(chave)}</span>
+          <IconCalendarStar size={22} aria-hidden="true" /> Desafio do dia <span>#{numeroDoDesafio(chave)}</span>
         </strong>
-        {seq > 0 && <span className="curio-tag amarela">🔥 {seq} {seq === 1 ? 'dia jogando' : 'dias jogando'}</span>}
+        {seq > 0 && <span className="curio-tag amarela"><IconFlame size={14} aria-hidden="true" /> {seq} {seq === 1 ? 'dia jogando' : 'dias jogando'}</span>}
       </span>
       <span className="desafio-frase">{frase}</span>
       <small>

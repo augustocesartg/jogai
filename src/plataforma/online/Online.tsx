@@ -1,3 +1,4 @@
+import { IconCrown, IconLink } from '@tabler/icons-react'
 import { useState } from 'react'
 import { Mascote } from '../../components/Mascote'
 import { JOGOS_CLIENTE } from '../jogos'
@@ -215,7 +216,7 @@ function Espera({ codigo, nome, onSair }: { codigo: string; nome: string; onSair
       </div>
 
       <button className="primario adv-jogar" onClick={compartilhar}>
-        {copiado ? 'Link copiado!' : '🔗 Convidar amigos'}
+        {copiado ? 'Link copiado!' : <><IconLink size={20} aria-hidden="true" /> Convidar amigos</>}
       </button>
 
       <div className="adv-campo">
@@ -226,7 +227,7 @@ function Espera({ codigo, nome, onSair }: { codigo: string; nome: string; onSair
               <span className="ponto" aria-hidden="true" />
               <b>{j.nome}</b>
               {j.id === sala.voce && <small> (você)</small>}
-              {j.id === sala.anfitriao && <small> 👑 anfitrião</small>}
+              {j.id === sala.anfitriao && <small> <IconCrown size={14} aria-hidden="true" /> anfitrião</small>}
               {!j.conectado && <small> offline</small>}
             </li>
           ))}

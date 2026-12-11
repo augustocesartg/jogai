@@ -1,3 +1,4 @@
+import { IconBulb, IconHistory } from '@tabler/icons-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Janela } from '../components/Janela'
 import type { Curiosidade } from './banco'
@@ -46,7 +47,7 @@ export function Curiosidades() {
             setAberta('curiosidade')
             registrar('curiosidade')
           }}>
-            <strong>{curiosidade.titulo}</strong>
+            <strong><IconBulb size={18} aria-hidden="true" /> {curiosidade.titulo}</strong>
             <small>{curiosidade.resumo}</small>
             <span className="curio-tags">
               <span className="curio-tag amarela">Curiosidade</span>
@@ -60,7 +61,7 @@ export function Curiosidades() {
             setAberta('neste-dia')
             registrar('neste_dia')
           }}>
-            <strong>Neste dia, em {fato.ano}</strong>
+            <strong><IconHistory size={18} aria-hidden="true" /> Neste dia, em {fato.ano}</strong>
             <small className="curio-fato">{fato.texto}</small>
           </button>
         )}

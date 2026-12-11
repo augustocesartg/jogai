@@ -1,3 +1,4 @@
+import { IconFlag } from '@tabler/icons-react'
 import { CASAS } from './types'
 
 export interface Peao {
@@ -30,7 +31,7 @@ export function Tabuleiro({ peoes }: { peoes: Peao[] }) {
       <div className="adv-casas">
         {Array.from({ length: CASAS }, (_, i) => i + 1).map((n) => (
           <div key={n} className={'adv-casa' + (n === CASAS ? ' meta' : '') + (n % 5 === 0 ? ' marco' : '')}>
-            <span className="adv-num">{n === CASAS ? '🏁' : n}</span>
+            <span className="adv-num">{n === CASAS ? <IconFlag size={18} aria-label="chegada" /> : n}</span>
             <div className="adv-peoes">
               {porCasa(n).map((p) => (
                 <PeaoMarca key={p.id} p={p} />

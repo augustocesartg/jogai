@@ -3,6 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="theme-color" content="#FFF3D6" />
+    <script>
+      // aplica o tema antes de desenhar a página (a mesma regra de src/plataforma/tema.ts)
+      try {
+        var t = localStorage.getItem('jogai:tema')
+        var escuro = t === 'escuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches)
+        if (escuro) {
+          document.documentElement.classList.add('escuro')
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#140E2E')
+        }
+      } catch (e) {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

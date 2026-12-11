@@ -1,0 +1,106 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Confirmar } from '../../components/Janela'
+import { apagarPartida, salvarPartida } from '../../plataforma/partidaSalva'
+import { criarRng } from '../../plataforma/rng'
+import { useVoltar } from '../../plataforma/voltar'
+import { BANCO } from './banco'
+import { jogadaBot, reacaoBot } from './bots'
+import { aplicar, criarPartida, janelaDe, NOMES_BOTS, podemContestar, type ConfigJogador } from './motor'
+import { gravarVistas, lerVistas, type ConfigETop } from './progresso'
+import { TelaPartida } from './TelaPartida'
+import type { Acao, Estado } from './types'
+
+function jogadoresDe(c: ConfigETop): ConfigJogador[] {
+  return [{ nome: c.nome, bot: null }, ...Array.from({ length: c.bots }, (_, i) => ({ nome: NOMES_BOTS[i], bot: c.nivel }))]
+}
+
+interface Props {
+  config: ConfigETop
+  /** partida salva para continuar */
+  retomar?: Estado
+  onNova: () => void
+  onConfig: () => void
+}
+
+export function Partida({ config, retomar, onNova, onConfig }: Props) {
+  const [{ rng, inicial }] = useState(() => {
+    const rng = criarRng(Math.floor(Math.random() * 2 ** 32))
+    const inicial =
+      retomar ??
+      criarPartida(jogadoresDe(config), BANCO, rng, {
+        cartasParaVencer: config.cartas,
+        usadas: lerVistas(),
+        // contra bots você sempre começa
+        inicio: 0,
+      })
+    return { rng, inicial }
+  })
+  const [estado, setEstado] = useState<Estado>(inicial)
+  const estadoRef = useRef<Estado>(inicial)
+
+  const executar = useCallback(
+    (a: Acao) => {
+      const antes = estadoRef.current
+      const depois = aplicar(antes, a, BANCO, rng)
+      if (depois === antes) return
+      estadoRef.current = depois
+      setEstado(depois)
+    },
+    [rng],
+  )
+
+  const usadas = estado.usadas.join('|')
+  useEffect(() => {
+    gravarVistas(usadas ? usadas.split('|') : [])
+  }, [usadas])
+
+  // bots: a vez deles, a contestação (quem grita primeiro) e o fim da janela sem contestação
+  useEffect(() => {
+    if (estado.vencedor !== null) return
+    const timers: ReturnType<typeof setTimeout>[] = []
+    if (estado.fase === 'palpitar' && estado.jogadores[estado.vez].bot) {
+      const bot = estado.vez
+      timers.push(setTimeout(() => executar(jogadaBot(estadoRef.current, bot, rng)), 1100 + rng() * 900))
+    } else if (estado.fase === 'contestar') {
+      const janela = janelaDe(estado)
+      const primeiro = podemContestar(estado)
+        .filter((i) => estado.jogadores[i].bot)
+        .map((i) => ({ i, ...reacaoBot(estado, i, rng) }))
+        .filter((r) => r.contesta && r.ms < janela)
+        .sort((a, b) => a.ms - b.ms)[0]
+      if (primeiro) timers.push(setTimeout(() => executar({ tipo: 'contestar', jogador: primeiro.i }), primeiro.ms))
+      else timers.push(setTimeout(() => executar({ tipo: 'aceitar' }), janela))
+    } else if (estado.fase === 'fimRodada' && estado.jogadores[0].vidas === 0) {
+      // você está fora: a partida segue sozinha até o fim
+      timers.push(setTimeout(() => executar({ tipo: 'proxima' }), 3500))
+    }
+    return () => timers.forEach(clearTimeout)
+  }, [estado, rng, executar])
+
+  // a partida fica salva a cada jogada; terminada, sai do aparelho
+  useEffect(() => {
+    if (estado.vencedor === null) salvarPartida('etop', { config, estado })
+    else apagarPartida('etop')
+  }, [estado, config])
+
+  const [confirmarSaida, setConfirmarSaida] = useState(false)
+  const sair = () => (estado.vencedor === null ? setConfirmarSaida(true) : onConfig())
+  useVoltar(sair)
+
+  const janela = useMemo(() => janelaDe(estado), [estado])
+  return (
+    <>
+      <TelaPartida estado={estado} eu={0} janelaMs={janela} agir={executar} onNova={onNova} onSair={sair} />
+      {confirmarSaida && (
+        <Confirmar
+          titulo="Sair da partida?"
+          texto="Ela fica salva e você pode continuar depois."
+          nao="Continuar jogando"
+          sim="Sair"
+          onNao={() => setConfirmarSaida(false)}
+          onSim={onConfig}
+        />
+      )}
+    </>
+  )
+}

@@ -1,6 +1,7 @@
+import { IconDeviceMobileDown, IconShare, IconX } from '@tabler/icons-react'
 import { useState, useSyncExternalStore } from 'react'
 import { avisoAtual, instalar, ouvirAviso } from './avisoInstalar'
-import { ehAndroid, ehIOS } from './ehIOS'
+import { appInstalado, ehAndroid, ehIOS } from './ehIOS'
 
 const CHAVE = 'jogai:dicaInstalar'
 
@@ -12,15 +13,8 @@ function fechadaAntes(): boolean {
   }
 }
 
-function instalado(): boolean {
-  return (
-    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
-    matchMedia('(display-mode: standalone)').matches
-  )
-}
-
 export function DicaInstalar() {
-  const [fechada, setFechada] = useState(() => fechadaAntes() || instalado())
+  const [fechada, setFechada] = useState(() => fechadaAntes() || appInstalado())
   const aviso = useSyncExternalStore(ouvirAviso, avisoAtual)
   if (fechada) return null
 
@@ -41,7 +35,7 @@ export function DicaInstalar() {
 
   return (
     <aside className="dica-instalar" aria-label="Instalar o Jogaí">
-      <span className="dica-instalar-icone" aria-hidden="true">📲</span>
+      <span className="dica-instalar-icone" aria-hidden="true"><IconDeviceMobileDown size={28} /></span>
       {android ? (
         <p>
           <strong>Instale o Jogaí</strong>
@@ -53,11 +47,11 @@ export function DicaInstalar() {
       ) : (
         <p>
           <strong>Instale o Jogaí no iPhone</strong>
-          Toque em <b>Compartilhar</b> <span aria-hidden="true">(⬆︎)</span> e depois em <b>Adicionar à Tela de Início</b>.
+          Toque em <b>Compartilhar</b> <IconShare size={16} aria-label="(ícone de compartilhar)" /> e depois em <b>Adicionar à Tela de Início</b>.
         </p>
       )}
       <button className="dica-instalar-fechar" onClick={fechar} aria-label="Fechar dica">
-        ✕
+        <IconX size={20} aria-hidden="true" />
       </button>
     </aside>
   )
