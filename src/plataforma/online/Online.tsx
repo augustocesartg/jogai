@@ -1,6 +1,8 @@
 import { IconCrown, IconLink } from '@tabler/icons-react'
 import { useState } from 'react'
 import { Mascote } from '../../components/Mascote'
+import { POSE } from '../catalogo'
+import { gravarNome } from '../preferencias'
 import { JOGOS_CLIENTE } from '../jogos'
 import { ALFABETO_CODIGO, MAX_JOGADORES, TAMANHO_CODIGO, codigoValido, type ErroSala } from './protocolo'
 import { criarSala, useSala } from './useSala'
@@ -65,6 +67,7 @@ export function Online({ jogo, nome: nomeInicial, codigoInicial, onSair }: Props
         <button
           className="primario adv-jogar"
           onClick={() => {
+            if (nome.trim()) gravarNome(nome.trim())
             setNome((n) => n.trim() || 'Você')
             setConfirmado(true)
           }}
@@ -84,7 +87,7 @@ export function Online({ jogo, nome: nomeInicial, codigoInicial, onSair }: Props
       />
     )
   }
-  return <Espera key={codigo} codigo={codigo} nome={nome} onSair={voltar} />
+  return <Espera key={codigo} codigo={codigo} nome={nome} onSair={voltar} onInicio={sairDoOnline} />
 }
 
 function Entrada({ jogo, onEntrar, onSair }: { jogo: string; onEntrar: (c: string) => void; onSair: () => void }) {
@@ -108,7 +111,7 @@ function Entrada({ jogo, onEntrar, onSair }: { jogo: string; onEntrar: (c: strin
     <main className="config adv-config">
       <button className="voltar" onClick={onSair}>← {JOGOS_CLIENTE[jogo]?.nome ?? 'Voltar'}</button>
       <div className="config-topo">
-        <Mascote pose="detetive" tamanho={120} />
+        <Mascote pose={POSE[jogo] ?? 'boas-vindas'} tamanho={120} />
         <div>
           <h1>Jogar online</h1>
           <p className="sub">Com amigos, por link</p>
@@ -149,7 +152,7 @@ function Entrada({ jogo, onEntrar, onSair }: { jogo: string; onEntrar: (c: strin
   )
 }
 
-function Espera({ codigo, nome, onSair }: { codigo: string; nome: string; onSair: () => void }) {
+function Espera({ codigo, nome, onSair, onInicio }: { codigo: string; nome: string; onSair: () => void; onInicio: () => void }) {
   const { sala, fimEm, conexao, erro, sair, enviar } = useSala(codigo, nome)
   const [copiado, setCopiado] = useState(false)
   const link = `${location.origin}/sala/${codigo}`
@@ -176,9 +179,19 @@ function Espera({ codigo, nome, onSair }: { codigo: string; nome: string; onSair
 
   if (erro) {
     return (
-      <main className="config adv-config">
-        <button className="voltar" onClick={onSair}>← Voltar</button>
-        <p className="adv-erro" role="alert">{MENSAGEM_ERRO[erro]}</p>
+      <main className="config adv-config sala-erro">
+        <button className="voltar" onClick={onInicio}>← Início</button>
+        <div className="config-topo">
+          <Mascote pose="detetive" tamanho={110} />
+          <div>
+            <h1>Sala {codigo}</h1>
+            <p className="adv-erro" role="alert">{MENSAGEM_ERRO[erro]}</p>
+          </div>
+        </div>
+        <div className="rodape-jogar">
+          <button className="primario adv-jogar" onClick={onSair}>Criar ou entrar em outra sala</button>
+          <button className="secundario" onClick={onInicio}>Voltar ao início</button>
+        </div>
       </main>
     )
   }
@@ -187,26 +200,28 @@ function Espera({ codigo, nome, onSair }: { codigo: string; nome: string; onSair
 
   if (sala?.visao && jogo) {
     return (
-      <jogo.Partida
-        visao={sala.visao}
-        eu={sala.eu}
-        fimEm={fimEm}
-        agir={(acao) => enviar({ t: 'agir', acao })}
-        onNova={souAnfitriao ? () => enviar({ t: 'revanche' }) : null}
-        esperaNova="Aguardando o anfitrião começar outra partida."
-        onSair={voltar}
-        rotuloSair="← Sair da sala"
-        extra={conexao !== 'conectado' ? <p className="adv-espera">Reconectando...</p> : null}
-      />
+      <div data-jogo={sala.jogo}>
+        <jogo.Partida
+          visao={sala.visao}
+          eu={sala.eu}
+          fimEm={fimEm}
+          agir={(acao) => enviar({ t: 'agir', acao })}
+          onNova={souAnfitriao ? () => enviar({ t: 'revanche' }) : null}
+          esperaNova="Aguardando o anfitrião começar outra partida."
+          onSair={voltar}
+          rotuloSair="← Sair da sala"
+          extra={conexao !== 'conectado' ? <p className="adv-espera">Reconectando...</p> : null}
+        />
+      </div>
     )
   }
   const humanos = sala?.jogadores.length ?? 0
 
   return (
-    <main className="config adv-config">
+    <main className="config adv-config" data-jogo={sala?.jogo}>
       <button className="voltar" onClick={voltar}>← Sair da sala</button>
       <div className="config-topo">
-        <Mascote pose="detetive" tamanho={100} />
+        <Mascote pose={(sala && POSE[sala.jogo]) ?? 'boas-vindas'} tamanho={100} />
         <div>
           <h1>Sala {codigo}</h1>
           <p className="sub">

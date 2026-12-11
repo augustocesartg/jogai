@@ -1,4 +1,8 @@
-import { IconCheck, IconHandStop, IconHeart, IconHeartBroken, IconHeartFilled, IconRobot, IconVolume, IconVolumeOff } from '@tabler/icons-react'
+import { IconCards, IconCheck, IconHandStop, IconHeart, IconHeartBroken, IconHeartFilled, IconListNumbers, IconRobot, IconVolume, IconVolumeOff } from '@tabler/icons-react'
+import { useAtalhos } from '../../plataforma/atalhos'
+import { BotaoRegras } from '../../components/BotaoRegras'
+import { RegrasETop } from './Regras'
+import { ChuvaAdesivos } from '../../components/ChuvaAdesivos'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Mascote } from '../../components/Mascote'
 import { normalizarPalpite } from '../adivinhai/palpite'
@@ -84,6 +88,8 @@ interface Props {
   eu: number
   /** duração da janela de contestação, em ms (para a barrinha de tempo) */
   janelaMs: number
+  /** muda quando a janela de contestação recomeça (o app voltou para a tela) */
+  chaveJanela?: number
   agir: (a: Acao) => void
   /** botão do fim da partida; null = quem decide é outra pessoa (mostra `esperaNova`) */
   onNova: (() => void) | null
@@ -92,9 +98,11 @@ interface Props {
   rotuloSair?: string
   /** conteúdo a mais no fim da tela (na sala online, a lista de quem está conectado) */
   extra?: ReactNode
+  /** na sala online: instante (relógio local) em que a próxima carta entra sozinha */
+  proximaEm?: number | null
 }
 
-export function TelaPartida({ estado: e, eu, janelaMs, agir, onNova, esperaNova, onSair, rotuloSair = '← Sair', extra }: Props) {
+export function TelaPartida({ estado: e, eu, janelaMs, chaveJanela = 0, agir, onNova, esperaNova, onSair, rotuloSair = '← Sair', extra, proximaEm }: Props) {
   const [resumoFechado, setResumoFechado] = useState(false)
   const [avisos, setAvisos] = useState<Aviso[]>([])
   const [som, setSom] = useState(somLigado)
@@ -121,6 +129,9 @@ export function TelaPartida({ estado: e, eu, janelaMs, agir, onNova, esperaNova,
   const souAtivo = e.ativos.includes(eu)
   const estouFora = e.jogadores[eu].vidas === 0
   const fimDaRodada = e.fase === 'fimRodada' || e.fase === 'fim'
+  // teclado: espaço ou N grita "Não é top!"
+  const contestar = e.fase === 'contestar' && possoContestar ? () => agir({ tipo: 'contestar', jogador: eu }) : undefined
+  useAtalhos({ ' ': contestar, n: contestar })
   const reacao = fimDaRodada ? reacaoDe(e, eu) : null
   const ditosIndices = new Set(e.ditos.map((d) => d.indice))
   // palpites fora do Top 10 que ninguém contestou (o contestado aparece no resultado)
@@ -135,6 +146,8 @@ export function TelaPartida({ estado: e, eu, janelaMs, agir, onNova, esperaNova,
           <Mascote className="mascote-mini" pose="detetive" tamanho={30} />
           {e.vencedor !== null ? 'Fim de jogo' : minhaVez ? 'Sua vez!' : fimDaRodada ? `Carta ${e.rodada}` : `Vez de ${quem(e.vez)}`}
         </span>
+        <span className="barra-acoes">
+        <BotaoRegras jogo="É top"><RegrasETop /></BotaoRegras>
         <button
           className="adv-som"
           aria-label={som ? 'Desligar o som' : 'Ligar o som'}
@@ -146,6 +159,7 @@ export function TelaPartida({ estado: e, eu, janelaMs, agir, onNova, esperaNova,
         >
           {som ? <IconVolume size={22} aria-hidden="true" /> : <IconVolumeOff size={22} aria-hidden="true" />}
         </button>
+        </span>
       </header>
 
       <section className="et-carta" aria-label="Carta da rodada">
@@ -170,7 +184,7 @@ export function TelaPartida({ estado: e, eu, janelaMs, agir, onNova, esperaNova,
               </span>
               <Coracoes vidas={j.vidas} />
               <span className="et-cartas" aria-label={`${j.cartas.length} de ${e.cartasParaVencer} cartas`}>
-                🃏 {j.cartas.length}/{e.cartasParaVencer}
+                <IconCards size={16} aria-hidden="true" /> {j.cartas.length}/{e.cartasParaVencer}
               </span>
             </li>
           )
@@ -202,13 +216,14 @@ export function TelaPartida({ estado: e, eu, janelaMs, agir, onNova, esperaNova,
 
       <section className="pg-painel et-painel" aria-live="polite">
         {e.fase === 'contestar' && ultimo && (
-          <div className="et-contestar" key={e.seq}>
+          <div className="et-contestar" key={`${e.seq}-${chaveJanela}`}>
             <p>
               <strong>{ultimo.jogador === eu ? 'Você disse' : `${quem(ultimo.jogador)} disse`}:</strong> “{ultimo.texto}” é top!
             </p>
             <div className="et-barra" aria-hidden="true">
               <i style={{ animationDuration: `${janelaMs}ms` }} />
             </div>
+            {possoContestar && <p className="sr-only">Você tem {Math.round(janelaMs / 1000)} segundos para contestar.</p>}
             {possoContestar ? (
               <button className="et-nao" onClick={() => agir({ tipo: 'contestar', jogador: eu })}>Não é top!</button>
             ) : (
@@ -260,7 +275,7 @@ export function TelaPartida({ estado: e, eu, janelaMs, agir, onNova, esperaNova,
               (estouFora ? (
                 <p className="adv-espera">Você está fora. A partida segue sozinha…</p>
               ) : (
-                <button className="primario" onClick={() => agir({ tipo: 'proxima' })}>Próxima carta</button>
+                <BotaoProxima proximaEm={proximaEm ?? null} onClick={() => agir({ tipo: 'proxima' })} />
               ))}
           </>
         )}
@@ -280,6 +295,7 @@ export function TelaPartida({ estado: e, eu, janelaMs, agir, onNova, esperaNova,
 
       {e.vencedor !== null && !resumoFechado && (
         <div className="vitoria-fundo" role="dialog" aria-modal="true" aria-label="Fim da partida">
+          {venci && <ChuvaAdesivos Icone={IconListNumbers} onde="no É top" />}
           <div className="vitoria-tela">
             <Mascote pose={venci ? 'comemorando' : 'detetive'} tamanho={150} />
             <h2>{venci ? 'Você venceu!' : `${e.jogadores[e.vencedor].nome} venceu!`}</h2>
@@ -290,7 +306,7 @@ export function TelaPartida({ estado: e, eu, janelaMs, agir, onNova, esperaNova,
                 .sort((a, b) => b.cartas - a.cartas || b.vidas - a.vidas)
                 .map((j) => (
                   <li key={j.nome}>
-                    {j.nome} <b>🃏 {j.cartas}</b>
+                    {j.nome} <b><IconCards size={16} aria-label="Cartas" /> {j.cartas}</b>
                   </li>
                 ))}
             </ul>
@@ -370,4 +386,32 @@ function FormPalpite({ estado, onPalpite, onPassar }: { estado: Estado; onPalpit
       <small id="et-ajuda" className="desafio-ajuda">Passar tira você desta rodada, mas não perde coração. As sugestões trazem respostas certas e pegadinhas.</small>
     </form>
   )
+}
+
+/** "Próxima carta"; na sala online mostra quanto falta para ela entrar sozinha */
+function BotaoProxima({ proximaEm, onClick }: { proximaEm: number | null; onClick: () => void }) {
+  const [agora, setAgora] = useState(() => Date.now())
+  useEffect(() => {
+    if (proximaEm === null) return
+    const t = setInterval(() => setAgora(Date.now()), 250)
+    return () => clearInterval(t)
+  }, [proximaEm])
+  const resta = proximaEm === null ? 0 : Math.max(0, proximaEm - agora)
+  return (
+    <button className="primario et-proxima" onClick={onClick}>
+      Próxima carta
+      {proximaEm !== null && (
+        <>
+          {' · '}
+          {Math.ceil(resta / 1000)}s
+          <BarraProxima key={proximaEm} ate={proximaEm} />
+        </>
+      )}
+    </button>
+  )
+}
+
+function BarraProxima({ ate }: { ate: number }) {
+  const [ms] = useState(() => Math.max(0, ate - Date.now()))
+  return <span className="et-proxima-barra" style={{ animationDuration: `${ms}ms` }} aria-hidden="true" />
 }

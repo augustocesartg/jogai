@@ -1,11 +1,11 @@
 export type Categoria = 'pessoa' | 'lugar' | 'coisa' | 'ano' | 'digital'
 
-export const CATEGORIAS: { id: Categoria; nome: string; emoji: string }[] = [
-  { id: 'pessoa', nome: 'Pessoa', emoji: '🧑' },
-  { id: 'lugar', nome: 'Lugar', emoji: '📍' },
-  { id: 'coisa', nome: 'Coisa', emoji: '📦' },
-  { id: 'ano', nome: 'Ano', emoji: '📅' },
-  { id: 'digital', nome: 'Mundo Digital', emoji: '💻' },
+export const CATEGORIAS: { id: Categoria; nome: string }[] = [
+  { id: 'pessoa', nome: 'Pessoa' },
+  { id: 'lugar', nome: 'Lugar' },
+  { id: 'coisa', nome: 'Coisa' },
+  { id: 'ano', nome: 'Ano' },
+  { id: 'digital', nome: 'Mundo Digital' },
 ]
 
 /** Dificuldade da pista: f = fácil, m = média, d = difícil */

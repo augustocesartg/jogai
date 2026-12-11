@@ -1,16 +1,20 @@
 import { useState } from 'react'
 import { lerPartidaSalva } from '../../plataforma/partidaSalva'
+import { useTopo } from '../../plataforma/topo'
 import type { Estado } from './types'
 import { Online } from '../../plataforma/online/Online'
 import { Configuracao } from './Configuracao'
 import { Partida } from './Partida'
 import type { ConfigPerguntai } from './progresso'
 
-export function Perguntai({ onSair }: { onSair: () => void }) {
-  const [config, setConfig] = useState<ConfigPerguntai | null>(null)
-  const [rodada, setRodada] = useState(0)
+export function Perguntai({ onSair, continuar }: { onSair: () => void; continuar?: boolean }) {
+  // vindo do "Continuar" da home: abre direto na partida salva
+  const [inicio] = useState(() => (continuar ? lerPartidaSalva<{ config: ConfigPerguntai; estado: Estado }>('perguntai') : null))
+  const [config, setConfig] = useState<ConfigPerguntai | null>(inicio?.config ?? null)
+  const [rodada, setRodada] = useState(inicio ? 1 : 0)
   const [online, setOnline] = useState<string | null>(null)
-  const [retomar, setRetomar] = useState<Estado | undefined>()
+  const [retomar, setRetomar] = useState<Estado | undefined>(inicio?.estado)
+  useTopo(config ?? online)
   // lido a cada volta à configuração: a partida pode ter sido salva ou terminada
   const salva = config ? null : lerPartidaSalva<{ config: ConfigPerguntai; estado: Estado }>('perguntai')
 

@@ -1,4 +1,7 @@
-import { IconBulb, IconCheck, IconRefresh } from '@tabler/icons-react'
+import { IconBulb, IconCheck, IconClock, IconLayoutGrid, IconRefresh } from '@tabler/icons-react'
+import { BotaoRegras } from '../../components/BotaoRegras'
+import { RegrasCruzadas } from './Regras'
+import { ChuvaAdesivos } from '../../components/ChuvaAdesivos'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Confirmar } from '../../components/Janela'
 import { Mascote } from '../../components/Mascote'
@@ -55,6 +58,11 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
     setSelState(n)
   }
   const inputRef = useRef<HTMLInputElement>(null)
+  // no computador a grade já abre pronta para digitar; no celular o teclado só sobe quando a pessoa toca
+  const [pronta, setPronta] = useState(() => matchMedia('(pointer: fine)').matches)
+  useEffect(() => {
+    if (pronta) inputRef.current?.focus({ preventScroll: true })
+  }, [pronta])
 
   const palavraEm = (l: number, c: number, d: Direcao) =>
     palavras.find((p) => p.direcao === d && celulasDe(p).some(([a, b]) => a === l && b === c))
@@ -113,13 +121,25 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
     anteriores.current = resolvidas.size
     if (novas <= 0) return
     for (let i = 0; i < novas; i++) registrarAcerto()
+    // palavra completa: a dica pula para a próxima que falta, na ordem da lista
+    const atual = selRef.current
+    const daVez = palavras.find((p) => p.direcao === atual.d && celulasDe(p).some(([a, b]) => a === atual.l && b === atual.c))
+    if (daVez && resolvidas.has(daVez)) {
+      const ordem = [...palavras].sort((a, b) => (a.direcao === b.direcao ? a.numero - b.numero : a.direcao === 'H' ? -1 : 1))
+      const i = ordem.indexOf(daVez)
+      const prox = [...ordem.slice(i + 1), ...ordem.slice(0, i)].find((p) => !resolvidas.has(p))
+      if (prox) {
+        selRef.current = { l: prox.linha, c: prox.coluna, d: prox.direcao }
+        setSelState(selRef.current)
+      }
+    }
     // congela o tempo no instante em que a última palavra é resolvida
     // oxlint-disable-next-line react/set-state-in-effect -- o instante da vitória só existe como evento
     if (resolvidas.size === palavras.length) setFim((t) => t ?? Date.now())
     setFesta(true)
     const t = setTimeout(() => setFesta(false), 1800)
     return () => clearTimeout(t)
-  }, [resolvidas, palavras.length])
+  }, [resolvidas, palavras])
 
   function selecionar(l: number, c: number) {
     if (!mapa.has(chave(l, c))) return
@@ -131,12 +151,14 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
       d = d === 'H' ? 'V' : 'H'
     }
     setSel({ l, c, d })
+    setPronta(true)
     inputRef.current?.focus()
   }
 
   function selecionarPalavra(p: Colocada) {
     const livre = celulasDe(p).find(([l, c]) => !letras[chave(l, c)]) ?? [p.linha, p.coluna]
     setSel({ l: livre[0], c: livre[1], d: p.direcao })
+    setPronta(true)
     inputRef.current?.focus()
   }
 
@@ -193,6 +215,19 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
     }
   }
 
+  // leitor de tela: em que palavras a casa está, qual letra de cada uma e o que já foi digitado
+  function rotuloCasa(l: number, c: number) {
+    const partes = (['H', 'V'] as Direcao[]).flatMap((d) => {
+      const p = palavraEm(l, c, d)
+      if (!p) return []
+      const i = celulasDe(p).findIndex(([a, b]) => a === l && b === c)
+      return [`${p.numero} ${d === 'H' ? 'horizontal' : 'vertical'}, letra ${i + 1} de ${p.palavra.chave.length}`]
+    })
+    const k = chave(l, c)
+    const conteudo = letras[k] ? `${letras[k]}${travadas.has(k) ? ', certa' : ''}` : 'vazia'
+    return `${partes.join('; ')}: ${conteudo}`
+  }
+
   const lista = (d: Direcao) =>
     palavras.filter((p) => p.direcao === d).sort((a, b) => a.numero - b.numero)
 
@@ -204,6 +239,7 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
           {resolvidas.size}/{palavras.length}
           <Mascote pose={festa || venceu ? 'comemorando' : 'boas-vindas'} tamanho={44} className="mascote-mini" />
         </span>
+        <BotaoRegras jogo="Palavras Cruzadas"><RegrasCruzadas /></BotaoRegras>
       </header>
 
       <div className="dica-ativa" aria-live="polite">
@@ -211,6 +247,7 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
           <>
             <strong>{ativa.numero}{ativa.direcao === 'H' ? '→' : '↓'}</strong> {ativa.palavra.dica}
             <small> ({ativa.palavra.chave.length} letras)</small>
+            {!pronta && <small className="dica-tocar">Toque na grade para digitar</small>}
           </>
         ) : (
           'Toque em uma casa'
@@ -220,7 +257,8 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
       <div
         className="grade"
         style={{ gridTemplateColumns: `repeat(${tamanho}, 1fr)` }}
-        role="grid"
+        role="group"
+        aria-label={`Grade da cruzadinha, ${tamanho} por ${tamanho}`}
       >
         {Array.from({ length: tamanho * tamanho }, (_, i) => {
           const l = Math.floor(i / tamanho)
@@ -235,7 +273,13 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
             travadas.has(k) ? 'certa' : '',
           ].join(' ')
           return (
-            <button key={k} className={cls} onClick={() => selecionar(l, c)} aria-label={`linha ${l + 1} coluna ${c + 1}`}>
+            <button
+              key={k}
+              className={cls}
+              onClick={() => selecionar(l, c)}
+              aria-current={sel.l === l && sel.c === c ? 'true' : undefined}
+              aria-label={rotuloCasa(l, c)}
+            >
               {info.numero && <span className="num">{info.numero}</span>}
               <span className="letra">{letras[k] ?? ''}</span>
             </button>
@@ -263,13 +307,14 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
 
       {venceu && !resumoFechado && (
         <div className="vitoria-fundo" role="dialog" aria-modal="true" aria-label="Resumo da partida">
+          <ChuvaAdesivos Icone={IconLayoutGrid} onde="na cruzadinha" />
           <div className="vitoria-tela">
             <Mascote pose="comemorando" tamanho={150} />
             <h2>Parabéns!</h2>
             <p>Você completou a cruzadinha.</p>
             <dl className="resumo">
               <div>
-                <dt>⏱️ Tempo</dt>
+                <dt><IconClock size={18} aria-hidden="true" /> Tempo</dt>
                 <dd>{formatarTempo((fim ?? inicio) - inicio)}</dd>
               </div>
               <div>

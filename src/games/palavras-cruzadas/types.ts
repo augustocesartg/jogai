@@ -28,9 +28,9 @@ export interface Tabuleiro {
   palavras: Colocada[]
 }
 
-export const MATERIAS: { id: Materia; nome: string; emoji: string }[] = [
-  { id: 'historia', nome: 'História', emoji: '🏛️' },
-  { id: 'artes', nome: 'Artes', emoji: '🎨' },
-  { id: 'ciencia', nome: 'Ciência', emoji: '🔬' },
-  { id: 'geografia', nome: 'Geografia', emoji: '🌎' },
+export const MATERIAS: { id: Materia; nome: string }[] = [
+  { id: 'historia', nome: 'História' },
+  { id: 'artes', nome: 'Artes' },
+  { id: 'ciencia', nome: 'Ciência' },
+  { id: 'geografia', nome: 'Geografia' },
 ]

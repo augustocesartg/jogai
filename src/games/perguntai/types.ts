@@ -4,13 +4,13 @@ export type { NivelBot }
 
 export type Categoria = 'ciencia' | 'arte' | 'esporte' | 'entretenimento' | 'geografia' | 'historia'
 
-export const CATEGORIAS: { id: Categoria; nome: string; emoji: string; cor: string }[] = [
-  { id: 'ciencia', nome: 'Ciências', emoji: '🔬', cor: '#10B981' },
-  { id: 'arte', nome: 'Arte', emoji: '🎨', cor: '#EC4899' },
-  { id: 'esporte', nome: 'Esportes', emoji: '⚽', cor: '#F97316' },
-  { id: 'entretenimento', nome: 'Entretenimento', emoji: '🎬', cor: '#8B5CF6' },
-  { id: 'geografia', nome: 'Geografia', emoji: '🌎', cor: '#3B82F6' },
-  { id: 'historia', nome: 'História', emoji: '🏛️', cor: '#B45309' },
+export const CATEGORIAS: { id: Categoria; nome: string; cor: string }[] = [
+  { id: 'ciencia', nome: 'Ciências', cor: '#10B981' },
+  { id: 'arte', nome: 'Arte', cor: '#EC4899' },
+  { id: 'esporte', nome: 'Esportes', cor: '#F97316' },
+  { id: 'entretenimento', nome: 'Entretenimento', cor: '#8B5CF6' },
+  { id: 'geografia', nome: 'Geografia', cor: '#3B82F6' },
+  { id: 'historia', nome: 'História', cor: '#B45309' },
 ]
 
 /** 1 = fácil, 2 = média, 3 = difícil */

@@ -10,7 +10,7 @@ import { buscarNesteDia, indiceDoDestaque, type FatoDoDia } from './nesteDia'
 function SaberMais({ assunto }: { assunto: string }) {
   return (
     <a className="janela-link" href={linkChatGPT(assunto)} target="_blank" rel="noopener noreferrer">
-      Perguntar mais ao ChatGPT ↗
+      Pesquisar mais no ChatGPT ↗
     </a>
   )
 }
@@ -47,12 +47,8 @@ export function Curiosidades() {
             setAberta('curiosidade')
             registrar('curiosidade')
           }}>
-            <strong><IconBulb size={18} aria-hidden="true" /> {curiosidade.titulo}</strong>
-            <small>{curiosidade.resumo}</small>
-            <span className="curio-tags">
-              <span className="curio-tag amarela">Curiosidade</span>
-              <span className="curio-tag">{curiosidade.categoria}</span>
-            </span>
+            <IconBulb size={20} aria-hidden="true" />
+            <strong>{curiosidade.titulo}</strong>
           </button>
         )}
 
@@ -61,8 +57,8 @@ export function Curiosidades() {
             setAberta('neste-dia')
             registrar('neste_dia')
           }}>
-            <strong><IconHistory size={18} aria-hidden="true" /> Neste dia, em {fato.ano}</strong>
-            <small className="curio-fato">{fato.texto}</small>
+            <IconHistory size={20} aria-hidden="true" />
+            <strong>Neste dia, em {fato.ano}</strong>
           </button>
         )}
       </section>

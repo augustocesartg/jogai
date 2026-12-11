@@ -1,6 +1,8 @@
-import { IconChevronRight, IconDownload, IconInfoCircle, IconVolume, IconVolumeOff } from '@tabler/icons-react'
+import { IconChevronRight, IconClockPlus, IconDownload, IconInfoCircle, IconVolume, IconVolumeOff } from '@tabler/icons-react'
 import { useState, useSyncExternalStore } from 'react'
+import { definirMaisTempo, maisTempo } from '../plataforma/preferencias'
 import { definirSom, somLigado } from '../plataforma/sons'
+import { CampoNome } from './ConfigJogo'
 import { useVoltar } from '../plataforma/voltar'
 import { avisoAtual, instalar, ouvirAviso } from './avisoInstalar'
 import { appInstalado, ehIOS } from './ehIOS'
@@ -11,6 +13,7 @@ import { SeletorTema } from './SeletorTema'
 export function Configuracoes({ onSair }: { onSair: () => void }) {
   useVoltar(onSair)
   const [som, setSom] = useState(somLigado)
+  const [tempo, setTempo] = useState(maisTempo)
   const [aberta, setAberta] = useState<'iphone' | 'sobre' | null>(null)
   const aviso = useSyncExternalStore(ouvirAviso, avisoAtual)
   const iphone = ehIOS(navigator.userAgent, navigator.platform, navigator.maxTouchPoints)
@@ -20,6 +23,12 @@ export function Configuracoes({ onSair }: { onSair: () => void }) {
     <main className="config configuracoes">
       <button className="voltar" onClick={onSair}>← Início</button>
       <h1>Configurações</h1>
+
+      <section className="secao-config">
+        <h2>Jogador</h2>
+        <CampoNome />
+        <small className="ajuda-config">Aparece no placar de todos os jogos e nas salas online.</small>
+      </section>
 
       <section className="secao-config">
         <h2 id="config-tema">Aparência</h2>
@@ -44,6 +53,28 @@ export function Configuracoes({ onSair }: { onSair: () => void }) {
               <small>Vale para todos os jogos</small>
             </span>
             <i className={'interruptor fim' + (som ? ' ligado' : '')} aria-hidden="true" />
+          </button>
+        </div>
+      </section>
+
+      <section className="secao-config">
+        <h2>Acessibilidade</h2>
+        <div className="grupo-config">
+          <button
+            className="linha-config"
+            role="switch"
+            aria-checked={tempo}
+            onClick={() => {
+              definirMaisTempo(!tempo)
+              setTempo(!tempo)
+            }}
+          >
+            <IconClockPlus size={22} aria-hidden="true" />
+            <span>
+              Mais tempo para reagir
+              <small>Dobra o tempo do “Não é top!” contra bots</small>
+            </span>
+            <i className={'interruptor fim' + (tempo ? ' ligado' : '')} aria-hidden="true" />
           </button>
         </div>
       </section>

@@ -1,4 +1,9 @@
-import { IconAlarm, IconCards, IconConfetti, IconDice, IconEyeOff, IconPlayerPause, IconPlayerTrackNext, IconPlayerTrackPrev, IconRepeat, IconRobot, IconVolume, IconVolumeOff, IconX } from '@tabler/icons-react'
+import { IconAlarm, IconCards, IconConfetti, IconDice, IconEyeOff, IconPlayerPause, IconPlayerTrackNext, IconPlayerTrackPrev, IconRepeat, IconRobot, IconVolume, IconVolumeOff, IconX, IconZoomQuestion } from '@tabler/icons-react'
+import { IconScale } from '@tabler/icons-react'
+import { BotaoRegras } from '../../components/BotaoRegras'
+import { RegrasAdivinhai } from './Regras'
+import { IconeCategoria } from '../../components/IconesCategoria'
+import { ChuvaAdesivos } from '../../components/ChuvaAdesivos'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Mascote } from '../../components/Mascote'
 import { TEXTO_COMANDO } from './motor'
@@ -52,7 +57,7 @@ function avisosDe(e: Visao, eu: number, mediadorAndou: boolean, proximoId: () =>
     }
     if (ev.tipo === 'esgotou') return { icone: <IconAlarm size={34} />, texto: 'As 20 pistas acabaram!', detalhe: 'Ninguém acertou', tom: 'ruim', ms: 2100 }
     const cat = CATEGORIAS.find((c) => c.id === e.rodada.categoria)!
-    return { icone: <IconCards size={34} />, texto: `Rodada ${ev.numero}`, detalhe: `${cat.emoji} ${cat.nome}`, tom: 'info', ms: 1700 }
+    return { icone: <IconCards size={34} />, texto: `Rodada ${ev.numero}`, detalhe: cat.nome, tom: 'info', ms: 1700 }
   })
   return lista.map((a) => ({ ...a, id: proximoId() }))
 }
@@ -131,6 +136,8 @@ export function TelaPartida({ visao: estado, eu, fimEm, agir, onNova, esperaNova
           <Mascote className="mascote-mini" pose={festa ? 'comemorando' : 'detetive'} tamanho={30} />
           Rodada {estado.rodadaNum}
         </span>
+        <span className="barra-acoes">
+        <BotaoRegras jogo="Adivinhaí"><RegrasAdivinhai /></BotaoRegras>
         <button
           className="adv-som"
           aria-label={som ? 'Desligar o som' : 'Ligar o som'}
@@ -142,10 +149,10 @@ export function TelaPartida({ visao: estado, eu, fimEm, agir, onNova, esperaNova
         >
           {som ? <IconVolume size={22} aria-hidden="true" /> : <IconVolumeOff size={22} aria-hidden="true" />}
         </button>
-        <span className="adv-categoria">{categoria.emoji} {categoria.nome}</span>
+        </span>
       </header>
 
-      <Tabuleiro peoes={peoes} />
+      <Tabuleiro peoes={peoes} legenda={<span className="adv-categoria"><IconeCategoria id={categoria.id} size={16} /> {categoria.nome}</span>} />
 
       <div className="adv-avisos" role="status" aria-live="assertive">
         {avisos.map((a) => (
@@ -166,11 +173,14 @@ export function TelaPartida({ visao: estado, eu, fimEm, agir, onNova, esperaNova
             {j.nome}{j.bot && <> <IconRobot className="bot" size={16} aria-label="bot" /></>}{i === eu && eu > 0 && j.nome !== 'Você' ? ' (você)' : ''} <b>{Math.min(j.pos, CASAS)}</b>
           </li>
         ))}
-        <li key={`mediador:${estado.mediador}`} className={estado.mediador > 0 ? 'pulso' : ''}>
-          <span className="adv-ponto" style={{ background: COR_MEDIADOR }} />
+        <li key={`mediador:${estado.mediador}`} className={'adv-mediador' + (estado.mediador > 0 ? ' pulso' : '')}>
+          <IconScale size={14} aria-hidden="true" />
           Mediador <b>{Math.min(estado.mediador, CASAS)}</b>
         </li>
       </ul>
+      {estado.rodadaNum === 1 && estado.vencedor === null && (
+        <p className="adv-explica">O Mediador é a carta: anda 1 casa a cada pista que não leva ao acerto.</p>
+      )}
 
       {fimEm != null && estado.vencedor === null && !jogador.bot && <Contagem key={fimEm} fimEm={fimEm} fase={r.fase} />}
 
@@ -244,13 +254,14 @@ export function TelaPartida({ visao: estado, eu, fimEm, agir, onNova, esperaNova
         )}
       </section>
 
-      {r.usados.length > 0 && r.fase !== 'fim' && (
+      {r.usados.length > (r.fase === 'palpitar' ? 1 : 0) && r.fase !== 'fim' && (
         <section className="adv-reveladas">
           <h3>Pistas reveladas</h3>
           <ol>
             {[...r.usados].reverse().map((n) => {
               const item = r.itens[n - 1]
-              if (!item) return null
+              // a pista da vez já está em destaque no painel acima
+              if (!item || (r.fase === 'palpitar' && n === r.atual)) return null
               return (
                 <li key={n} className={item.tipo === 'comando' ? 'comando' : ''}>
                   <b>{n}</b>{' '}
@@ -285,6 +296,7 @@ export function TelaPartida({ visao: estado, eu, fimEm, agir, onNova, esperaNova
 
       {estado.vencedor !== null && !resumoFechado && (
         <div className="vitoria-fundo" role="dialog" aria-modal="true" aria-label="Fim da partida">
+          {euVenci && <ChuvaAdesivos Icone={IconZoomQuestion} onde="no Adivinhaí" />}
           <div className="vitoria-tela">
             <Mascote pose={euVenci ? 'comemorando' : 'detetive'} tamanho={150} />
             <h2>{euVenci ? 'Você venceu!' : `${nomeVencedor} venceu!`}</h2>

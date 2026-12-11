@@ -1,10 +1,11 @@
+import { IconCrown } from '@tabler/icons-react'
+import { IconeCategoria } from '../../components/IconesCategoria'
 import { CATEGORIAS, type Categoria } from './types'
 
 type Lado = Categoria | 'coroa'
 const LADOS: Lado[] = [...CATEGORIAS.map((c) => c.id), 'coroa']
 const PASSO = 360 / LADOS.length
 
-const rotulo = (l: Lado) => (l === 'coroa' ? '👑' : CATEGORIAS.find((c) => c.id === l)!.emoji)
 const COR_LADO: Record<Lado, string> = {
   ciencia: '#4FD8A6', arte: '#FF7AB6', esporte: '#FF9A4D', entretenimento: '#8B7BFF', geografia: '#5AA9FF', historia: '#E0A21B', coroa: '#FFC83D',
 }
@@ -45,7 +46,11 @@ export function Roleta({ resultado, tamanho = 220 }: Props) {
           return (
             <g key={l}>
               <path d={`M100 100 L${x1} ${y1} A94 94 0 0 1 ${x2} ${y2} Z`} fill={cor(l)} stroke="#1B1340" strokeWidth="3" strokeLinejoin="round" />
-              <text x={tx} y={ty} fontSize="22" textAnchor="middle" dominantBaseline="central">{rotulo(l)}</text>
+              {l === 'coroa' ? (
+                <IconCrown x={tx - 12} y={ty - 12} size={24} stroke={2.2} color="#1B1340" aria-hidden="true" />
+              ) : (
+                <IconeCategoria id={l} x={tx - 12} y={ty - 12} size={24} stroke={2.2} color="#1B1340" />
+              )}
             </g>
           )
         })}

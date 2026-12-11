@@ -1,16 +1,20 @@
 import { useState } from 'react'
 import { lerPartidaSalva } from '../../plataforma/partidaSalva'
+import { useTopo } from '../../plataforma/topo'
 import { Online } from '../../plataforma/online/Online'
 import { Configuracao } from './Configuracao'
 import { Partida } from './Partida'
 import type { ConfigETop } from './progresso'
 import type { Estado } from './types'
 
-export function ETop({ onSair }: { onSair: () => void }) {
-  const [config, setConfig] = useState<ConfigETop | null>(null)
-  const [rodada, setRodada] = useState(0)
-  const [retomar, setRetomar] = useState<Estado | undefined>()
+export function ETop({ onSair, continuar }: { onSair: () => void; continuar?: boolean }) {
+  // vindo do "Continuar" da home: abre direto na partida salva
+  const [inicio] = useState(() => (continuar ? lerPartidaSalva<{ config: ConfigETop; estado: Estado }>('etop') : null))
+  const [config, setConfig] = useState<ConfigETop | null>(inicio?.config ?? null)
+  const [rodada, setRodada] = useState(inicio ? 1 : 0)
+  const [retomar, setRetomar] = useState<Estado | undefined>(inicio?.estado)
   const [online, setOnline] = useState<string | null>(null)
+  useTopo(config ?? online)
   // lido a cada volta à configuração: a partida pode ter sido salva ou terminada
   const salva = config ? null : lerPartidaSalva<{ config: ConfigETop; estado: Estado }>('etop')
 

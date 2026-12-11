@@ -1,4 +1,7 @@
+import { IconZoomQuestion } from '@tabler/icons-react'
+import { IconeCategoria } from '../../../components/IconesCategoria'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { ChuvaAdesivos } from '../../../components/ChuvaAdesivos'
 import { Confirmar } from '../../../components/Janela'
 import { Mascote } from '../../../components/Mascote'
 import { linkChatGPT } from '../../../curiosidades/ia'
@@ -45,6 +48,8 @@ export function Desafio({ onSair, onAdivinhai }: { onSair: () => void; onAdivinh
   const [texto, setTexto] = useState('')
   const [aviso, setAviso] = useState('')
   const [confirmarDesistir, setConfirmarDesistir] = useState(false)
+  // a chuva de adesivos só cai no instante do acerto, não ao reabrir um desafio já resolvido
+  const [acertouAgora, setAcertouAgora] = useState(false)
 
   const [comecouAgora] = useState(() => progresso.atual?.chave !== chave)
   useEffect(() => {
@@ -58,6 +63,7 @@ export function Desafio({ onSair, onAdivinhai }: { onSair: () => void; onAdivinh
     setProgresso(p)
     setEstado(novo)
     if (novo.fim && !estado.fim) registrar('desafio_fim', novo.fim, novo.reveladas)
+    if (novo.fim === 'acertou' && !estado.fim) setAcertouAgora(true)
   }
 
   function enviar(e: FormEvent) {
@@ -74,9 +80,10 @@ export function Desafio({ onSair, onAdivinhai }: { onSair: () => void; onAdivinh
 
   return (
     <main className="config desafio">
+      {acertouAgora && <ChuvaAdesivos Icone={IconZoomQuestion} onde="no Desafio do dia" fixa />}
       <div className="desafio-topo">
         <button className="voltar" onClick={onSair}>← Início</button>
-        <span className="curio-tag">{categoria?.emoji} {categoria?.nome}</span>
+        <span className="curio-tag">{categoria && <IconeCategoria id={categoria.id} size={14} />} {categoria?.nome}</span>
       </div>
       <h1 className="desafio-titulo">Desafio do dia <small>#{numeroDoDesafio(chave)}</small></h1>
 

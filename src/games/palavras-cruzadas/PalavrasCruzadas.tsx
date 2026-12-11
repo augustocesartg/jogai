@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { lerPartidaSalva } from '../../plataforma/partidaSalva'
+import { FRASE } from '../../plataforma/catalogo'
+import { useTopo } from '../../plataforma/topo'
 import { useVoltar } from '../../plataforma/voltar'
+import { BotoesJogar } from '../../components/ConfigJogo'
+import { IconeCategoria } from '../../components/IconesCategoria'
 import { Mascote } from '../../components/Mascote'
 import { BANCO } from './banco'
 import { Jogo, type CruzadinhaSalva } from './Jogo'
@@ -10,16 +14,19 @@ import { MATERIAS, type Materia, type Tabuleiro } from './types'
 
 const TODAS = MATERIAS.map((m) => m.id)
 
-export function PalavrasCruzadas({ onSair }: { onSair: () => void }) {
+export function PalavrasCruzadas({ onSair, continuar }: { onSair: () => void; continuar?: boolean }) {
+  // vindo do "Continuar" da home: abre direto na cruzadinha salva
+  const [inicio] = useState(() => (continuar ? lerPartidaSalva<CruzadinhaSalva>('cruzadas') : null))
   const [materias, setMaterias] = useState<Materia[]>(() => {
     const salvas = lerMaterias(TODAS).filter((m) => TODAS.includes(m))
     return salvas.length ? salvas : TODAS
   })
-  const [tabuleiro, setTabuleiro] = useState<Tabuleiro | null>(null)
-  const [rodada, setRodada] = useState(0)
-  const [retomar, setRetomar] = useState<CruzadinhaSalva | undefined>()
+  const [tabuleiro, setTabuleiro] = useState<Tabuleiro | null>(inicio?.tabuleiro ?? null)
+  const [rodada, setRodada] = useState(inicio ? 1 : 0)
+  const [retomar, setRetomar] = useState<CruzadinhaSalva | undefined>(inicio ?? undefined)
   const salva = tabuleiro ? null : lerPartidaSalva<CruzadinhaSalva>('cruzadas')
   useVoltar(onSair, !tabuleiro)
+  useTopo(tabuleiro)
 
   function alternar(m: Materia) {
     setMaterias((atual) => {
@@ -66,9 +73,10 @@ export function PalavrasCruzadas({ onSair }: { onSair: () => void }) {
         <Mascote pose="escritor" tamanho={120} />
         <div>
           <h1>Palavras Cruzadas</h1>
-          <p className="sub">Escolha as matérias</p>
+          <p className="sub">{FRASE.cruzadas}</p>
         </div>
       </div>
+      <h2 className="secao">Matérias</h2>
       <div className="chips">
         {MATERIAS.map((m) => (
           <button
@@ -77,27 +85,24 @@ export function PalavrasCruzadas({ onSair }: { onSair: () => void }) {
             onClick={() => alternar(m.id)}
             aria-pressed={materias.includes(m.id)}
           >
-            {m.emoji} {m.nome}
+            <IconeCategoria id={m.id} /> {m.nome}
           </button>
         ))}
       </div>
-      <div className="adv-ctas">
-        {salva && (
-          <button
-            className="primario adv-jogar"
-            onClick={() => {
-              setRetomar(salva)
-              setTabuleiro(salva.tabuleiro)
-              setRodada((r) => r + 1)
-            }}
-          >
-            Continuar cruzadinha ▶
-          </button>
-        )}
-        <button className={(salva ? 'secundario' : 'primario') + ' adv-jogar'} onClick={iniciar}>
-          {salva ? 'Nova cruzadinha' : 'Jogar'}
-        </button>
-      </div>
+      <BotoesJogar
+        onJogar={iniciar}
+        rotuloContinuar="Continuar cruzadinha ▶"
+        rotuloNova="Nova cruzadinha"
+        onContinuar={
+          salva
+            ? () => {
+                setRetomar(salva)
+                setTabuleiro(salva.tabuleiro)
+                setRodada((r) => r + 1)
+              }
+            : undefined
+        }
+      />
     </main>
   )
 }
