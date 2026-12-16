@@ -156,9 +156,9 @@ button:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; 
 .pg-carta { border: 0; padding: 0; margin-top: 4px; }
 .pg-carta-topo { align-items: center; margin-bottom: 4px; }
 .pg-categoria {
-  display: inline-block; padding: 4px 12px; background: var(--cor); color: #fff; border: var(--borda-grossa); border-radius: 10px;
+  display: inline-block; padding: 4px 12px; background: color-mix(in srgb, var(--cor) 60%, #fff); color: var(--ink); border: var(--borda-grossa); border-radius: 10px;
   box-shadow: var(--sombra-p); transform: rotate(-2deg); font-family: var(--fonte-titulo); font-weight: 600; font-size: var(--t-rotulo);
-  text-shadow: 0 1.5px 0 var(--ink); letter-spacing: 0;
+  letter-spacing: 0;
 }
 .pg-valor { color: var(--suave); font-weight: 600; }
 .pg-texto { font-weight: 600; font-size: var(--t-titulo); line-height: 1.25; margin: 14px 0 14px; }
@@ -187,7 +187,8 @@ button:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; 
 .adv-casa.marco { background: var(--y-soft); }
 .adv-casa.meta { background: var(--y); }
 .adv-num { color: var(--suave); }
-.adv-peao { border: 2px solid var(--ink); }
+.adv-peao { border: 1.5px solid var(--ink); }
+.adv-peao.mediador { color: #fff; }
 .adv-inicio { color: var(--suave); }
 
 /* ===== Palavras cruzadas ===== */
@@ -424,7 +425,7 @@ input { caret-color: var(--primaria); }
   border: 2px solid var(--ink); border-radius: 12px;
 }
 .et-placar li.vez { background: var(--jogo-soft); font-weight: 600; }
-.et-placar li.apagado { opacity: 0.55; }
+.et-placar li.apagado { background: transparent; border-style: dashed; color: var(--suave); }
 .et-placar small { font-weight: 400; color: var(--suave); }
 .et-coracoes { letter-spacing: 1px; color: #d6336c; font-size: var(--t-corpo); }
 .et-coracoes i { font-style: normal; }
@@ -577,11 +578,11 @@ html.escuro .topo-mascote .balao::after { border-color: transparent transparent 
 .cartao-curio { flex-direction: row; align-items: center; gap: var(--e-2); padding: var(--e-2) var(--e-3); min-height: 52px; }
 .cartao-curio > .tabler-icon { flex: none; }
 .cartao-curio strong, .cartao-curio.neste-dia strong {
-  font-size: var(--t-rotulo); line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: var(--t-rotulo); line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
 }
 
-/* jogos: todos com a altura do maior, sem cortar o texto */
-.lista-jogos { gap: var(--e-3); grid-auto-rows: 1fr; }
+/* jogos: cada cartão com a sua altura, para uma partida salva não esticar os outros */
+.lista-jogos { gap: var(--e-3); }
 .lista-jogos .cartao-jogo { min-height: 84px; padding: 10px var(--e-3) 10px var(--e-4); gap: var(--e-3); }
 .lista-jogos .cartao-jogo .emoji { width: 44px; height: 44px; }
 .lista-jogos .cartao-jogo small {
@@ -639,7 +640,7 @@ html.escuro .topo-mascote .balao::after { border-color: transparent transparent 
 
 /* ===== home: partida em andamento no próprio cartão ===== */
 .lista-jogos li.com-salva { display: grid; gap: 0; }
-.lista-jogos li.com-salva .cartao-jogo { border-bottom-left-radius: 0; border-bottom-right-radius: 0; box-shadow: none; }
+.lista-jogos li.com-salva .cartao-jogo { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .continuar-salva {
   display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: 44px; margin-top: -2.5px; padding: 6px 14px;
   background: var(--ink); color: var(--cream); border: var(--borda-grossa); border-radius: 0 0 16px 16px; box-shadow: var(--sombra);
@@ -676,10 +677,8 @@ html.escuro .continuar-salva { background: var(--card-2); color: var(--texto); }
 .pg-cat > span .icone-cat { display: block; }
 
 /* ===== cruzadinha: números legíveis e grade visível no escuro ===== */
-.casa .num { font-size: 0.66rem; }
+.casa .num { font-size: 0.6875rem; }
 .dica-tocar { display: block; margin-top: 2px; color: var(--suave); }
-html.escuro .casa { box-shadow: inset 0 0 0 2px #8a7fc9; }
-html.escuro .casa.foco, html.escuro .casa.certa { box-shadow: none; }
 
 /* ===== carregando e erro de sala ===== */
 .carregando { display: grid; justify-items: center; gap: var(--e-2); padding: 30vh 16px 0; font-family: var(--fonte-titulo); }
@@ -705,3 +704,75 @@ html.escuro .casa.foco, html.escuro .casa.certa { box-shadow: none; }
 /* descrições dentro de botões e cartões também usam a fonte de texto */
 button small, .adv-config small, .cartao-desafio p { font-family: var(--fonte-corpo); }
 .config:has(> .rodape-jogar) > .voltar { align-self: flex-start; }
+
+/* ===== texto de exemplo dos campos: legível nos dois temas ===== */
+::placeholder { color: var(--suave); opacity: 1; }
+/* quem recebe o foco ao trocar de tela é o título: não precisa de contorno */
+main:focus, h1:focus, .vitoria-tela:focus { outline: none; }
+
+/* ===== cruzadinha: cursor sempre visível e aviso de letra errada ===== */
+.casa.foco, .casa.foco.na-palavra { background: var(--y); }
+.casa.com-erro::after { content: ''; position: absolute; inset: 3px; border: 2px dashed #c0224a; border-radius: 4px; pointer-events: none; }
+.casa .num { z-index: 1; }
+.casa.com-erro .letra { animation: treme 0.35s ease-out; }
+@keyframes treme { 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-2px); } }
+.dica-ativa .dica-erro { display: block; margin-top: 2px; font-weight: 700; color: #b4235f; }
+@media (prefers-reduced-motion: reduce) {
+  .casa.com-erro .letra { animation: none; }
+}
+/* no computador, a grade e as dicas ficam lado a lado */
+@media (min-width: 900px) {
+  main.cruzadinha {
+    max-width: 1040px; display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); column-gap: var(--e-6);
+    grid-template-rows: auto auto auto auto 1fr; align-content: start;
+  }
+  .cruzadinha > * { grid-column: 1; }
+  .cruzadinha > .grade { max-width: min(560px, calc(100dvh - 210px)); justify-self: center; }
+  .cruzadinha > .dicas { grid-column: 2; grid-row: 1 / -1; position: sticky; top: 0; max-height: 100dvh; overflow-y: auto; padding: 0 4px var(--e-5); }
+}
+
+/* ===== home: a faixa de continuar inclina junto com o cartão ===== */
+.lista-jogos li.com-salva .cartao-jogo { transform: none; }
+.lista-jogos li.com-salva:nth-child(odd) { transform: rotate(-0.6deg); }
+.lista-jogos li.com-salva:nth-child(even) { transform: rotate(0.5deg); }
+.lista-jogos li.com-salva .cartao-jogo:active { transform: translateY(2px); }
+
+/* ===== configuração: passos da primeira vez, regras recolhidas e rodapé mais baixo ===== */
+.config-topo > svg { flex: none; }
+.passos { list-style: none; margin: var(--e-5) 0 0; padding: 0; display: grid; gap: var(--e-4); }
+.passos li { display: flex; align-items: flex-start; gap: var(--e-3); }
+.passo-icone {
+  flex: none; display: grid; place-items: center; width: 48px; height: 48px; background: var(--jogo); color: var(--ink);
+  border: var(--borda-grossa); border-radius: 14px; box-shadow: var(--sombra-p);
+}
+.passos li:nth-child(odd) .passo-icone { transform: rotate(-4deg); }
+.passos li:nth-child(even) .passo-icone { transform: rotate(3deg); }
+.passos strong { display: block; font-family: var(--fonte-titulo); font-weight: 600; font-size: var(--t-sub); line-height: 1.25; }
+.passos small { display: block; margin-top: 2px; font-size: var(--t-corpo); line-height: 1.4; color: var(--suave); }
+.adv-regras > summary { display: flex; align-items: center; gap: 4px; min-height: 44px; list-style: none; }
+.adv-regras > summary::-webkit-details-marker { display: none; }
+.adv-regras > summary .tabler-icon { transition: transform 0.15s; }
+.adv-regras[open] > summary .tabler-icon { transform: rotate(180deg); }
+.ajustes-resumo small { display: block; font-size: var(--t-mini); font-weight: 600; color: var(--suave); }
+.primario small { display: block; font-size: var(--t-rotulo); font-weight: 600; line-height: 1.2; }
+.rodape-jogar.com-salva { grid-template-columns: 1fr 1fr; }
+.rodape-jogar.com-salva > .primario { grid-column: 1 / -1; }
+.rodape-jogar.com-salva > .secundario { min-height: 48px; padding: 8px; font-size: var(--t-corpo); }
+
+/* ===== É top com a mesa cheia: placar em duas colunas, para a sua vez caber na tela ===== */
+.et-placar.compacto { grid-template-columns: 1fr 1fr; }
+.et-placar.compacto li { gap: 6px; padding: 3px 8px; min-width: 0; }
+.et-placar.compacto .et-cartas { min-width: 0; }
+.et-placar.compacto .pg-nome { font-size: var(--t-rotulo); }
+.et-placar.compacto .pg-nome small { display: none; }
+.et-placar.compacto .et-coracoes { display: inline-flex; align-items: center; gap: 2px; font-size: var(--t-rotulo); }
+
+/* ===== avisos: dentro da tela e longe do placar ===== */
+.adv-aviso { max-width: min(100% - 12px, 340px); }
+.et-jogo .adv-avisos { top: 68px; }
+
+/* ===== resumo: ícone e rótulo centrados, legíveis sobre o adesivo claro ===== */
+.resumo dt { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #5f5683; }
+
+/* ===== Adivinhaí: com até 4 no placar, quebra a linha em vez de esconder o Mediador ===== */
+.adv-placar:not(:has(li:nth-child(5))) { flex-wrap: wrap; row-gap: 5px; }

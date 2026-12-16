@@ -1,6 +1,9 @@
-import { IconBomb, IconChartPie, IconCheck, IconCircleNumber2, IconCrown, IconHeartHandshake, IconPlayerSkipForward, IconRobot, IconRotateClockwise, IconSparkles, IconSwords, IconVolume, IconVolumeOff, IconX } from '@tabler/icons-react'
+import { IconBomb, IconChartPie, IconCheck, IconCircleNumber2, IconCrown, IconHeartHandshake, IconPlayerSkipForward, IconRobot, IconRotateClockwise, IconSparkles, IconSwords, IconX } from '@tabler/icons-react'
 import { useAtalhos } from '../../plataforma/atalhos'
+import { nomeNoPlacar } from '../../plataforma/nomes'
+import { FimDeJogo } from '../../components/FimDeJogo'
 import { BotaoRegras } from '../../components/BotaoRegras'
+import { BotaoSom } from '../../components/BotaoSom'
 import { RegrasPerguntai } from './Regras'
 import { IconeCategoria } from '../../components/IconesCategoria'
 import { ChuvaAdesivos } from '../../components/ChuvaAdesivos'
@@ -8,7 +11,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Mascote } from '../../components/Mascote'
 import { categoriasLivres, desafiosPossiveis } from './motor'
 import { Roleta } from './Roleta'
-import { definirSom, somLigado, tocar, type Som } from './sons'
+import { tocar, type Som } from './sons'
 import {
   CASAS_TRILHA,
   CATEGORIAS,
@@ -244,7 +247,6 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
   const [resumoFechado, setResumoFechado] = useState(false)
   const [avisos, setAvisos] = useState<Aviso[]>([])
   const [festa, setFesta] = useState(false)
-  const [som, setSom] = useState(somLigado)
   const [girandoSeq, setGirandoSeq] = useState<number | null>(null)
   const contadorAviso = useRef(0)
   const anterior = useRef(e)
@@ -313,17 +315,7 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
         </span>
         <span className="barra-acoes">
         <BotaoRegras jogo="Perguntaí"><RegrasPerguntai /></BotaoRegras>
-        <button
-          className="adv-som"
-          aria-label={som ? 'Desligar o som' : 'Ligar o som'}
-          aria-pressed={som}
-          onClick={() => {
-            definirSom(!som)
-            setSom(!som)
-          }}
-        >
-          {som ? <IconVolume size={22} aria-hidden="true" /> : <IconVolumeOff size={22} aria-hidden="true" />}
-        </button>
+        <BotaoSom />
         </span>
       </header>
 
@@ -331,7 +323,7 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
         {e.jogadores.map((j, i) => (
           <li key={j.id} className={(e.vez === i && e.vencedor === null ? 'vez' : '') + (i === eu ? ' eu' : '')}>
             <span className="adv-ponto" style={{ background: j.cor }} />
-            <span className="pg-nome">{i === eu ? 'Você' : j.nome}{j.bot && <> <IconRobot className="bot" size={16} aria-label="bot" /></>}</span>
+            <span className="pg-nome">{nomeNoPlacar(j.nome, i === eu)}{j.bot && <> <IconRobot className="bot" size={16} aria-label="bot" /></>}</span>
             <span className="pg-grupo">
               <small className="pg-rotulo">Trilha</small>
               <Trilha posicao={j.trilha} />
@@ -521,28 +513,25 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
       </section>
 
       {e.vencedor !== null && !resumoFechado && (
-        <div className="vitoria-fundo" role="dialog" aria-modal="true" aria-label="Fim da partida">
-          {venci && <ChuvaAdesivos Icone={IconChartPie} onde="no Perguntaí" />}
-          <div className="vitoria-tela">
-            <Mascote pose={venci ? 'comemorando' : 'detetive'} tamanho={150} />
-            <h2>{venci ? 'Você venceu!' : `${e.jogadores[e.vencedor].nome} venceu!`}</h2>
-            <p>{venci ? 'Mandou bem nas perguntas.' : 'Boa partida!'}</p>
-            <ul className="adv-final">
-              {e.jogadores
-                .map((j, i) => ({ nome: i === eu ? 'Você' : j.nome, fichas: j.fichas, cor: j.cor }))
-                .sort((a, b) => b.fichas.length - a.fichas.length)
-                .map((j) => (
-                  <li key={j.nome}>
-                    <span className="adv-ponto" style={{ background: j.cor }} />
-                    {j.nome} <Fichas fichas={j.fichas} />
-                  </li>
-                ))}
-            </ul>
-            {onNova ? <button className="primario" onClick={onNova}>Jogar de novo</button> : <p className="adv-espera">{esperaNova}</p>}
-            <button className="secundario" onClick={() => setResumoFechado(true)}>Ver placar</button>
-            <button className="voltar" onClick={onSair}>Sair</button>
-          </div>
-        </div>
+        <FimDeJogo onFechar={() => setResumoFechado(true)} chuva={venci && <ChuvaAdesivos Icone={IconChartPie} onde="no Perguntaí" />}>
+          <Mascote pose={venci ? 'comemorando' : 'detetive'} tamanho={150} />
+          <h2>{venci ? 'Você venceu!' : `${e.jogadores[e.vencedor].nome} venceu!`}</h2>
+          <p>{venci ? 'Mandou bem nas perguntas.' : 'Boa partida!'}</p>
+          <ul className="adv-final">
+            {e.jogadores
+              .map((j, i) => ({ nome: nomeNoPlacar(j.nome, i === eu), fichas: j.fichas, cor: j.cor }))
+              .sort((a, b) => b.fichas.length - a.fichas.length)
+              .map((j) => (
+                <li key={j.nome}>
+                  <span className="adv-ponto" style={{ background: j.cor }} />
+                  {j.nome} <Fichas fichas={j.fichas} />
+                </li>
+              ))}
+          </ul>
+          {onNova ? <button className="primario" onClick={onNova}>Jogar de novo</button> : <p className="adv-espera">{esperaNova}</p>}
+          <button className="secundario" onClick={() => setResumoFechado(true)}>Ver placar</button>
+          <button className="voltar" onClick={onSair}>Sair</button>
+        </FimDeJogo>
       )}
 
       {e.vencedor !== null && resumoFechado && (

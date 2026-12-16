@@ -10,6 +10,7 @@ import '@fontsource/nunito/latin-700.css'
 import './adesivos.css'
 import './tema-escuro.css'
 import './plataforma/tema'
+import { vigiarAtualizacoes } from './plataforma/atualizacao'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(
@@ -27,6 +28,8 @@ if (tokenAnalytics && import.meta.env.PROD) {
   s.dataset.cfBeacon = JSON.stringify({ token: tokenAnalytics, spa: false })
   document.head.appendChild(s)
 }
+
+if (import.meta.env.PROD) vigiarAtualizacoes()
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {

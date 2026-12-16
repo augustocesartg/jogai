@@ -113,7 +113,7 @@ export function Configuracoes({ onSair }: { onSair: () => void }) {
           <p>Jogos de palavras e conhecimento para jogar sozinho, contra bots ou com amigos. Sem cadastro e sem anúncios.</p>
           <p className="janela-fonte">
             Fatos do “Neste dia”: Wikipédia em português. Fontes de cada lista do É top aparecem no fim da rodada. Ícones: Tabler Icons.
-            Letras: Fredoka.
+            Letras: Fredoka e Nunito.
           </p>
         </Janela>
       )}

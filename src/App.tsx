@@ -2,11 +2,14 @@ import { IconChartPie, IconChevronRight, IconLayoutGrid, IconListNumbers, IconPl
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { DicaInstalar } from './components/DicaInstalar'
 import { Mascote } from './components/Mascote'
+import { Protecao } from './components/Protecao'
 import { Configuracoes } from './components/Configuracoes'
 import { Curiosidades } from './curiosidades/Curiosidades'
 import { chaveDoDia, dataCurta } from './curiosidades/dia'
 import { CartaoDesafio } from './games/adivinhai/desafio/CartaoDesafio'
-import { FRASE, POSE } from './plataforma/catalogo'
+import { aplicarAtualizacao, atualizacaoPendente } from './plataforma/atualizacao'
+import { FRASE, NOME, POSE } from './plataforma/catalogo'
+import { lerConvite } from './plataforma/online/convite'
 import { registrar } from './plataforma/metricas'
 import { lerPartidaSalva } from './plataforma/partidaSalva'
 import { nomeParaJogar } from './plataforma/preferencias'
@@ -26,18 +29,22 @@ const Online = lazy(() => import('./plataforma/online/Online').then((m) => ({ de
 
 export default function App() {
   // link de convite: /sala/ABCD abre direto a sala, de qualquer jogo
-  const [salaInicial, setSalaInicial] = useState(() => location.pathname.match(/^\/sala\/([A-Z0-9]{4})$/)?.[1])
+  const [convite, setConvite] = useState(() => lerConvite(location.pathname, location.search))
   const [jogo, setJogo] = useState<string | null>(null)
   const [continuar, setContinuar] = useState(false)
   useTopo(jogo)
+  useEffect(() => {
+    const tela = jogo === 'config' ? 'Configurações' : jogo === 'desafio' ? 'Desafio do dia' : jogo && NOME[jogo]
+    document.title = tela ? `${tela} · Jogaí` : 'Jogaí'
+  }, [jogo])
   const sair = () => {
     setContinuar(false)
     setJogo(null)
   }
 
   let tela
-  if (salaInicial) {
-    tela = <Online nome={nomeParaJogar()} codigoInicial={salaInicial} onSair={() => setSalaInicial(undefined)} />
+  if (convite) {
+    tela = <Online nome={nomeParaJogar()} codigoInicial={convite.codigo} jogoDoConvite={convite.jogo} onSair={() => setConvite(null)} />
   } else if (jogo === 'cruzadas') tela = <PalavrasCruzadas onSair={sair} continuar={continuar} />
   else if (jogo === 'adivinhai') tela = <Adivinhai onSair={sair} continuar={continuar} />
   else if (jogo === 'perguntai') tela = <Perguntai onSair={sair} continuar={continuar} />
@@ -57,7 +64,8 @@ export default function App() {
     )
 
   return (
-    <div className="tela-jogo" data-jogo={salaInicial ? undefined : (jogo ?? 'home')}>
+    <div className="tela-jogo" data-jogo={convite ? convite.jogo : (jogo ?? 'home')}>
+      <Protecao key={jogo ?? (convite ? 'sala' : 'home')} onInicio={() => { setConvite(null); sair() }}>
       <Suspense
         fallback={
           <div className="carregando" role="status">
@@ -68,6 +76,7 @@ export default function App() {
       >
         {tela}
       </Suspense>
+      </Protecao>
     </div>
   )
 }
@@ -82,7 +91,11 @@ const JOGOS: { id: string; nome: string; Icone: typeof IconListNumbers; classe: 
 function Home({ onJogar, onConfig }: { onJogar: (id: string, continuar?: boolean) => void; onConfig: () => void }) {
   const [fala] = useState(() => saudacao())
   const [entrada] = useState(ehPrimeiraEntrada)
-  useEffect(homeVista, [])
+  useEffect(() => {
+    // saiu versão nova durante a partida: entra agora, e a fala da vitória fica para depois da recarga
+    if (atualizacaoPendente()) aplicarAtualizacao()
+    else homeVista()
+  }, [])
   // partidas paradas no meio: o cartão do jogo oferece continuar direto
   const [salvas] = useState(() => new Set(JOGOS.map((j) => j.id).filter((id) => lerPartidaSalva(id) !== null)))
 

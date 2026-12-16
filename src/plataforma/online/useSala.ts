@@ -4,6 +4,12 @@ import type { Cliente, ErroSala, Servidor } from './protocolo'
 
 export type Sala = Extract<Servidor, { t: 'sala' }>
 export type Conexao = 'conectando' | 'conectado' | 'reconectando'
+/** além dos erros da sala, o caso em que nem dá para falar com o servidor */
+export type ErroConexao = ErroSala | 'servidor'
+
+// sem nunca ter entrado na sala, desiste e avisa em vez de tentar para sempre
+const MAX_FALHAS = 4
+const MS_LIMITE_CONEXAO = 8000
 
 const CHAVE_ID = 'jogai:id'
 const CHAVE_ID_ANTIGA = 'jogai:adivinhai:id'
@@ -39,7 +45,8 @@ export function useSala(codigo: string, nome: string) {
   // instante (relógio local) em que a jogada automática acontece
   const [fimEm, setFimEm] = useState<number | null>(null)
   const [conexao, setConexao] = useState<Conexao>('conectando')
-  const [erro, setErro] = useState<ErroSala | null>(null)
+  const [erro, setErro] = useState<ErroConexao | null>(null)
+  const [vez, setVez] = useState(0)
   const wsRef = useRef<WebSocket | null>(null)
   const nomeRef = useRef(nome)
   useEffect(() => {
@@ -52,6 +59,9 @@ export function useSala(codigo: string, nome: string) {
     encerrado.current = false
     jogoRef.current = null
     let tentativa = 0
+    let falhas = 0
+    let entrou = false
+    let limite: ReturnType<typeof setTimeout> | undefined
     let timer: ReturnType<typeof setTimeout> | undefined
     let ping: ReturnType<typeof setInterval> | undefined
 
@@ -59,6 +69,8 @@ export function useSala(codigo: string, nome: string) {
       const proto = location.protocol === 'https:' ? 'wss' : 'ws'
       const ws = new WebSocket(`${proto}://${location.host}/api/sala/${codigo}/ws`)
       wsRef.current = ws
+      clearTimeout(limite)
+      if (!entrou) limite = setTimeout(() => ws.close(), MS_LIMITE_CONEXAO)
       ws.onopen = () => {
         tentativa = 0
         const msg: Cliente = { t: 'entrar', id: meuId(), nome: nomeRef.current }
@@ -69,6 +81,8 @@ export function useSala(codigo: string, nome: string) {
       ws.onmessage = (e) => {
         const msg = JSON.parse(e.data as string) as Servidor
         if (msg.t === 'sala') {
+          entrou = true
+          clearTimeout(limite)
           // assim que a sala diz qual é o jogo, envia o que este aparelho já viu dele
           if (!jogoRef.current) {
             jogoRef.current = msg.jogo
@@ -92,6 +106,11 @@ export function useSala(codigo: string, nome: string) {
           setErro('invalido')
           return
         }
+        if (!entrou && ++falhas >= MAX_FALHAS) {
+          encerrado.current = true
+          setErro('servidor')
+          return
+        }
         setConexao('reconectando')
         timer = setTimeout(conectar, Math.min(8000, 800 * 2 ** tentativa++))
       }
@@ -101,11 +120,12 @@ export function useSala(codigo: string, nome: string) {
     return () => {
       encerrado.current = true
       clearTimeout(timer)
+      clearTimeout(limite)
       clearInterval(ping)
       wsRef.current?.close()
       wsRef.current = null
     }
-  }, [codigo])
+  }, [codigo, vez])
 
   const sair = useCallback(() => {
     encerrado.current = true
@@ -114,10 +134,16 @@ export function useSala(codigo: string, nome: string) {
     else ws?.close()
   }, [])
 
+  const tentarDeNovo = useCallback(() => {
+    setErro(null)
+    setConexao('conectando')
+    setVez((n) => n + 1)
+  }, [])
+
   const enviar = useCallback((msg: Cliente) => {
     const ws = wsRef.current
     if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg))
   }, [])
 
-  return { sala, fimEm, conexao, erro, sair, enviar }
+  return { sala, fimEm, conexao, erro, sair, enviar, tentarDeNovo }
 }

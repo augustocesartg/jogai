@@ -94,9 +94,10 @@ html.escuro :is(.adv-ponto, .adv-peao, .adv-lista-sala .ponto) { border-color: v
 /* cruzadinha: casas escuras, letras creme; casas em destaque continuam claras com letra de tinta */
 html.escuro .grade { border-color: var(--contorno-neutro); background: var(--sombra-cor); }
 html.escuro .vazia { background: var(--sombra-cor); }
-html.escuro .casa { background: var(--card-2); color: var(--texto); box-shadow: inset 0 0 0 0.5px rgba(185, 176, 222, 0.35); }
+html.escuro .casa { background: var(--card-2); color: var(--texto); box-shadow: inset 0 0 0 1px #8a7fc9; }
 html.escuro .casa .num { color: var(--suave); }
 html.escuro .casa.na-palavra { background: #3c4f8f; }
+html.escuro .casa.na-palavra .num { color: var(--texto); }
 html.escuro :is(.casa.foco, .casa.certa) { color: var(--ink); }
 html.escuro .casa.foco { background: var(--y); }
 html.escuro .casa.certa { background: var(--m-soft); }
@@ -106,5 +107,8 @@ html.escuro .dicas li button { border-bottom-color: #4a3f86; }
 
 /* configurações e engrenagem */
 html.escuro .engrenagem { border-color: var(--contorno-neutro); }
-html.escuro .grupo-config { border-color: var(--contorno-neutro); }
+html.escuro :is(.grupo-config, .configuracoes .adv-campo input, .ajustes) { border-color: var(--contorno-neutro); }
 html.escuro .interruptor:not(.ligado) { background: #4a3f86; }
+html.escuro .dica-ativa .dica-erro { color: #ff8fb8; }
+html.escuro .et-placar li.apagado { background: transparent; color: var(--suave); }
+html.escuro .casa.com-erro:not(.foco)::after { border-color: #ff8fb8; }

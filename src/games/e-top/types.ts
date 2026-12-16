@@ -1,6 +1,6 @@
 export type NivelBot = 'facil' | 'medio' | 'dificil'
 
-export type Area = 'geografia' | 'ciencia' | 'historia' | 'brasil' | 'esporte' | 'numeros'
+export type Area = 'geografia' | 'ciencia' | 'historia' | 'brasil' | 'esporte' | 'cultura' | 'numeros'
 
 export interface ItemTop {
   nome: string

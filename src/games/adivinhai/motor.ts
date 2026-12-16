@@ -14,7 +14,7 @@ import {
   type Rodada,
 } from './types'
 
-export const NOMES_BOTS = ['Ana', 'Beto', 'Carla', 'Davi', 'Eva']
+export const NOMES_BOTS = ['Ana', 'Beto', 'Carla', 'Davi', 'Eva', 'Fabi']
 
 export { CORES }
 

@@ -1,13 +1,16 @@
-import { IconCards, IconCheck, IconHandStop, IconHeart, IconHeartBroken, IconHeartFilled, IconListNumbers, IconRobot, IconVolume, IconVolumeOff } from '@tabler/icons-react'
+import { IconCards, IconCheck, IconHandStop, IconHeart, IconHeartBroken, IconHeartFilled, IconListNumbers, IconRobot } from '@tabler/icons-react'
 import { useAtalhos } from '../../plataforma/atalhos'
+import { nomeNoPlacar } from '../../plataforma/nomes'
+import { FimDeJogo } from '../../components/FimDeJogo'
 import { BotaoRegras } from '../../components/BotaoRegras'
+import { BotaoSom } from '../../components/BotaoSom'
 import { RegrasETop } from './Regras'
 import { ChuvaAdesivos } from '../../components/ChuvaAdesivos'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Mascote } from '../../components/Mascote'
 import { normalizarPalpite } from '../adivinhai/palpite'
 import { jaDito, podemContestar } from './motor'
-import { definirSom, somLigado, tocar, type Som } from './sons'
+import { tocar, type Som } from './sons'
 import type { Acao, Estado } from './types'
 
 interface Aviso {
@@ -71,8 +74,15 @@ function reacaoDe(e: Estado, eu: number): { texto: string; alegre: boolean } | n
   return null
 }
 
-function Coracoes({ vidas }: { vidas: number }) {
+function Coracoes({ vidas, compacto }: { vidas: number; compacto?: boolean }) {
   if (vidas === 0) return <span className="et-fora">Tô fora</span>
+  if (compacto) {
+    return (
+      <span className="et-coracoes" aria-label={`${vidas} ${vidas === 1 ? 'coração' : 'corações'}`}>
+        <i className="tem" aria-hidden="true"><IconHeartFilled size={14} /></i> <b aria-hidden="true">{vidas}</b>
+      </span>
+    )
+  }
   return (
     <span className="et-coracoes" aria-label={`${vidas} ${vidas === 1 ? 'coração' : 'corações'}`}>
       {Array.from({ length: 4 }, (_, i) => (
@@ -105,7 +115,6 @@ interface Props {
 export function TelaPartida({ estado: e, eu, janelaMs, chaveJanela = 0, agir, onNova, esperaNova, onSair, rotuloSair = '← Sair', extra, proximaEm }: Props) {
   const [resumoFechado, setResumoFechado] = useState(false)
   const [avisos, setAvisos] = useState<Aviso[]>([])
-  const [som, setSom] = useState(somLigado)
   const contadorAviso = useRef(0)
   const anterior = useRef(e)
 
@@ -148,17 +157,7 @@ export function TelaPartida({ estado: e, eu, janelaMs, chaveJanela = 0, agir, on
         </span>
         <span className="barra-acoes">
         <BotaoRegras jogo="É top"><RegrasETop /></BotaoRegras>
-        <button
-          className="adv-som"
-          aria-label={som ? 'Desligar o som' : 'Ligar o som'}
-          aria-pressed={som}
-          onClick={() => {
-            definirSom(!som)
-            setSom(!som)
-          }}
-        >
-          {som ? <IconVolume size={22} aria-hidden="true" /> : <IconVolumeOff size={22} aria-hidden="true" />}
-        </button>
+        <BotaoSom />
         </span>
       </header>
 
@@ -168,7 +167,7 @@ export function TelaPartida({ estado: e, eu, janelaMs, chaveJanela = 0, agir, on
         <small>{e.ditos.length === 0 ? 'Ninguém palpitou ainda' : `${e.ditos.length} ${e.ditos.length === 1 ? 'palpite' : 'palpites'} nesta rodada`}</small>
       </section>
 
-      <ul className="et-placar" aria-label="Placar">
+      <ul className={'et-placar' + (e.jogadores.length > 5 ? ' compacto' : '')} aria-label="Placar">
         {e.jogadores.map((j, i) => {
           const naRodada = e.ativos.includes(i)
           const status = j.vidas === 0 ? '' : !naRodada && !fimDaRodada ? 'fora da rodada' : ''
@@ -178,11 +177,11 @@ export function TelaPartida({ estado: e, eu, janelaMs, chaveJanela = 0, agir, on
               className={(e.vez === i && e.fase === 'palpitar' ? 'vez ' : '') + (i === eu ? 'eu ' : '') + (status || j.vidas === 0 ? 'apagado' : '')}
             >
               <span className="pg-nome">
-                {quem(i)}
+                {nomeNoPlacar(j.nome, i === eu)}
                 {j.bot && <> <IconRobot className="bot" size={16} aria-label="bot" /></>}
                 {status && <small> · {status}</small>}
               </span>
-              <Coracoes vidas={j.vidas} />
+              <Coracoes vidas={j.vidas} compacto={e.jogadores.length > 5} />
               <span className="et-cartas" aria-label={`${j.cartas.length} de ${e.cartasParaVencer} cartas`}>
                 <IconCards size={16} aria-hidden="true" /> {j.cartas.length}/{e.cartasParaVencer}
               </span>
@@ -238,7 +237,7 @@ export function TelaPartida({ estado: e, eu, janelaMs, chaveJanela = 0, agir, on
           ) : (
             <p className="adv-espera">
               {quem(e.vez)} está pensando…
-              {!souAtivo && !estouFora && <small className="et-obs">Você passou: espere a próxima carta.</small>}
+              {!souAtivo && !estouFora && <small className="et-obs">Você está fora desta rodada: espere a próxima carta.</small>}
             </p>
           ))}
 
@@ -294,27 +293,24 @@ export function TelaPartida({ estado: e, eu, janelaMs, chaveJanela = 0, agir, on
       </section>
 
       {e.vencedor !== null && !resumoFechado && (
-        <div className="vitoria-fundo" role="dialog" aria-modal="true" aria-label="Fim da partida">
-          {venci && <ChuvaAdesivos Icone={IconListNumbers} onde="no É top" />}
-          <div className="vitoria-tela">
-            <Mascote pose={venci ? 'comemorando' : 'detetive'} tamanho={150} />
-            <h2>{venci ? 'Você venceu!' : `${e.jogadores[e.vencedor].nome} venceu!`}</h2>
-            <p>{venci ? 'Sabe tudo de Top 10.' : 'Boa partida!'}</p>
-            <ul className="adv-final">
-              {e.jogadores
-                .map((j, i) => ({ nome: quem(i), cartas: j.cartas.length, vidas: j.vidas }))
-                .sort((a, b) => b.cartas - a.cartas || b.vidas - a.vidas)
-                .map((j) => (
-                  <li key={j.nome}>
-                    {j.nome} <b><IconCards size={16} aria-label="Cartas" /> {j.cartas}</b>
-                  </li>
-                ))}
-            </ul>
-            {onNova ? <button className="primario" onClick={onNova}>Jogar de novo</button> : <p className="adv-espera">{esperaNova}</p>}
-            <button className="secundario" onClick={() => setResumoFechado(true)}>Ver a última carta</button>
-            <button className="voltar" onClick={onSair}>Sair</button>
-          </div>
-        </div>
+        <FimDeJogo onFechar={() => setResumoFechado(true)} chuva={venci && <ChuvaAdesivos Icone={IconListNumbers} onde="no É top" />}>
+          <Mascote pose={venci ? 'comemorando' : 'detetive'} tamanho={150} />
+          <h2>{venci ? 'Você venceu!' : `${e.jogadores[e.vencedor].nome} venceu!`}</h2>
+          <p>{venci ? 'Sabe tudo de Top 10.' : 'Boa partida!'}</p>
+          <ul className="adv-final">
+            {e.jogadores
+              .map((j, i) => ({ nome: nomeNoPlacar(j.nome, i === eu), cartas: j.cartas.length, vidas: j.vidas }))
+              .sort((a, b) => b.cartas - a.cartas || b.vidas - a.vidas)
+              .map((j) => (
+                <li key={j.nome}>
+                  {j.nome} <b><IconCards size={16} aria-label="Cartas" /> {j.cartas}</b>
+                </li>
+              ))}
+          </ul>
+          {onNova ? <button className="primario" onClick={onNova}>Jogar de novo</button> : <p className="adv-espera">{esperaNova}</p>}
+          <button className="secundario" onClick={() => setResumoFechado(true)}>Ver a última carta</button>
+          <button className="voltar" onClick={onSair}>Sair</button>
+        </FimDeJogo>
       )}
 
       {e.vencedor !== null && resumoFechado && (

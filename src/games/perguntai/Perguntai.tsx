@@ -25,6 +25,7 @@ export function Perguntai({ onSair, continuar }: { onSair: () => void; continuar
       <Configuracao
         onSair={onSair}
         onOnline={setOnline}
+        ondeParou={salva ? `${salva.estado.jogadores[0].fichas.length} de ${salva.estado.fichasParaVencer} fichas` : undefined}
         onJogar={(c) => {
           setRetomar(undefined)
           setConfig(c)

@@ -14,6 +14,14 @@ import { MATERIAS, type Materia, type Tabuleiro } from './types'
 
 const TODAS = MATERIAS.map((m) => m.id)
 
+/** "3 de 12 palavras", para o botão de continuar */
+function progressoDe({ tabuleiro, letras }: CruzadinhaSalva): string {
+  const certas = tabuleiro.palavras.filter((p) =>
+    [...p.palavra.chave].every((ch, i) => letras[`${p.linha + (p.direcao === 'V' ? i : 0)},${p.coluna + (p.direcao === 'H' ? i : 0)}`] === ch),
+  ).length
+  return `${certas} de ${tabuleiro.palavras.length} palavras`
+}
+
 export function PalavrasCruzadas({ onSair, continuar }: { onSair: () => void; continuar?: boolean }) {
   // vindo do "Continuar" da home: abre direto na cruzadinha salva
   const [inicio] = useState(() => (continuar ? lerPartidaSalva<CruzadinhaSalva>('cruzadas') : null))
@@ -91,6 +99,7 @@ export function PalavrasCruzadas({ onSair, continuar }: { onSair: () => void; co
       </div>
       <BotoesJogar
         onJogar={iniciar}
+        ondeParou={salva ? progressoDe(salva) : undefined}
         rotuloContinuar="Continuar cruzadinha ▶"
         rotuloNova="Nova cruzadinha"
         onContinuar={

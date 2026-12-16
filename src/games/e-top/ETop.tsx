@@ -25,6 +25,7 @@ export function ETop({ onSair, continuar }: { onSair: () => void; continuar?: bo
       <Configuracao
         onSair={onSair}
         onOnline={setOnline}
+        ondeParou={salva ? `Carta ${salva.estado.rodada} · ${salva.estado.jogadores[0].vidas} ${salva.estado.jogadores[0].vidas === 1 ? 'coração' : 'corações'}` : undefined}
         onJogar={(c) => {
           setRetomar(undefined)
           setConfig(c)

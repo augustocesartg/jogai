@@ -12,7 +12,7 @@ export interface Peao {
 
 function PeaoMarca({ p }: { p: Peao }) {
   return (
-    <span className="adv-peao" style={{ background: p.cor }} title={`${p.nome}: casa ${p.pos}`}>
+    <span className={'adv-peao' + (p.id === 'mediador' ? ' mediador' : '')} style={{ background: p.cor }} title={`${p.nome}: casa ${p.pos}`}>
       {p.rotulo}
     </span>
   )

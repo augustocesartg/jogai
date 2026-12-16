@@ -5,6 +5,7 @@ import { ChuvaAdesivos } from '../../../components/ChuvaAdesivos'
 import { Confirmar } from '../../../components/Janela'
 import { Mascote } from '../../../components/Mascote'
 import { linkChatGPT } from '../../../curiosidades/ia'
+import { useTopo } from '../../../plataforma/topo'
 import { useVoltar } from '../../../plataforma/voltar'
 import { chaveDoDia } from '../../../curiosidades/dia'
 import { registrar } from '../../../plataforma/metricas'
@@ -36,6 +37,7 @@ function relogio(ms: number) {
 
 export function Desafio({ onSair, onAdivinhai }: { onSair: () => void; onAdivinhai: () => void }) {
   useVoltar(onSair)
+  useTopo('desafio')
   const chave = useMemo(() => chaveDoDia(), [])
   const carta = useMemo(() => cartaDoDia(chave, CARTAS), [chave])
   const pistas = useMemo(() => pistasDoDia(chave, carta), [chave, carta])
@@ -209,7 +211,7 @@ function Resultado({
       <div className="desafio-resposta">
         <small>A resposta era</small>
         <strong>{resposta}</strong>
-        <a href={linkChatGPT(resposta)} target="_blank" rel="noopener noreferrer">Saber mais ↗</a>
+        <a href={linkChatGPT(resposta)} target="_blank" rel="noopener noreferrer">Pesquisar no ChatGPT ↗</a>
       </div>
       <pre className="desafio-placar" aria-label="Resultado para compartilhar">{quadradinhos(estado)}</pre>
       <div className="desafio-numeros">

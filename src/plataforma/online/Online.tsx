@@ -1,21 +1,26 @@
 import { IconCrown, IconLink } from '@tabler/icons-react'
-import { useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Mascote } from '../../components/Mascote'
-import { POSE } from '../catalogo'
+import { NOME, POSE } from '../catalogo'
 import { gravarNome } from '../preferencias'
 import { JOGOS_CLIENTE } from '../jogos'
-import { ALFABETO_CODIGO, MAX_JOGADORES, TAMANHO_CODIGO, codigoValido, type ErroSala } from './protocolo'
-import { criarSala, useSala } from './useSala'
+import { useTopo } from '../topo'
+import { linkDoConvite } from './convite'
+import { ALFABETO_CODIGO, MAX_JOGADORES, TAMANHO_CODIGO, codigoValido } from './protocolo'
+import { criarSala, useSala, type ErroConexao } from './useSala'
 
 interface Props {
   /** jogo para o qual criar a sala (quando se chega pelo menu do jogo) */
   jogo?: string
   nome: string
   codigoInicial?: string
+  /** jogo que veio no link do convite */
+  jogoDoConvite?: string
   onSair: () => void
 }
 
-const MENSAGEM_ERRO: Record<ErroSala, string> = {
+const MENSAGEM_ERRO: Record<ErroConexao, string> = {
+  servidor: 'Não deu para falar com o servidor. Confira sua internet e tente de novo.',
   cheia: `Essa sala já tem ${MAX_JOGADORES} jogadores.`,
   inexistente: 'Sala não encontrada. Confira o código ou peça um novo link.',
   invalido: 'Você entrou nessa sala em outra aba ou aparelho.',
@@ -30,11 +35,22 @@ function irParaSala(codigo: string | null) {
   }
 }
 
-export function Online({ jogo, nome: nomeInicial, codigoInicial, onSair }: Props) {
+export function Online({ jogo, nome: nomeInicial, codigoInicial, jogoDoConvite, onSair }: Props) {
   const [nome, setNome] = useState(nomeInicial)
   // quem chega por um link confirma o nome antes de entrar
   const [confirmado, setConfirmado] = useState(!codigoInicial)
   const [codigo, setCodigo] = useState<string | null>(codigoInicial && codigoValido(codigoInicial) ? codigoInicial : null)
+  // link com um código que não existe nem pode existir: avisa em vez de abrir outra tela calada
+  const [linkRuim, setLinkRuim] = useState(codigoInicial !== undefined && !codigoValido(codigoInicial))
+  useTopo(`${codigo}-${confirmado}-${linkRuim}`)
+  useEffect(() => {
+    if (!codigo) return
+    const antes = document.title
+    document.title = `Sala ${codigo} · Jogaí`
+    return () => {
+      document.title = antes
+    }
+  }, [codigo])
 
   function entrar(c: string) {
     irParaSala(c)
@@ -49,15 +65,29 @@ export function Online({ jogo, nome: nomeInicial, codigoInicial, onSair }: Props
     onSair()
   }
 
+  if (linkRuim) {
+    return (
+      <ErroDeSala
+        titulo="Link não encontrado"
+        mensagem={`O código “${codigoInicial}” não existe. Confira as letras ou peça um novo link.`}
+        rotuloVoltar="← Início"
+        onVoltar={sairDoOnline}
+      >
+        <button className="primario adv-jogar" onClick={() => { irParaSala(null); setLinkRuim(false); setConfirmado(true) }}>Digitar o código</button>
+        <button className="secundario" onClick={sairDoOnline}>Voltar ao início</button>
+      </ErroDeSala>
+    )
+  }
+
   if (codigo && !confirmado) {
     return (
       <main className="config adv-config">
         <button className="voltar" onClick={sairDoOnline}>← Voltar</button>
         <div className="config-topo">
-          <Mascote pose="detetive" tamanho={120} />
+          <Mascote pose={POSE[jogoDoConvite ?? ''] ?? 'boas-vindas'} tamanho={120} />
           <div>
             <h1>Sala {codigo}</h1>
-            <p className="sub">Você foi convidado</p>
+            <p className="sub">{jogoDoConvite ? `Convite para jogar ${NOME[jogoDoConvite]}` : 'Você foi convidado'}</p>
           </div>
         </div>
         <label className="adv-campo">
@@ -81,16 +111,37 @@ export function Online({ jogo, nome: nomeInicial, codigoInicial, onSair }: Props
   if (!codigo) {
     return (
       <Entrada
-        jogo={jogo ?? 'adivinhai'}
+        jogo={jogo}
+        sugestao={jogoDoConvite}
         onEntrar={entrar}
         onSair={sairDoOnline}
       />
     )
   }
-  return <Espera key={codigo} codigo={codigo} nome={nome} onSair={voltar} onInicio={sairDoOnline} />
+  return <Espera key={codigo} codigo={codigo} nome={nome} jogoDoMenu={jogo} onSair={voltar} onInicio={sairDoOnline} />
 }
 
-function Entrada({ jogo, onEntrar, onSair }: { jogo: string; onEntrar: (c: string) => void; onSair: () => void }) {
+/** Tela de problema com a sala: diz o que houve e oferece a saída. */
+function ErroDeSala({ titulo, mensagem, rotuloVoltar, onVoltar, children }: { titulo: string; mensagem: string; rotuloVoltar: string; onVoltar: () => void; children: ReactNode }) {
+  return (
+    <main className="config adv-config sala-erro">
+      <button className="voltar" onClick={onVoltar}>{rotuloVoltar}</button>
+      <div className="config-topo">
+        <Mascote pose="detetive" tamanho={110} />
+        <div>
+          <h1>{titulo}</h1>
+          <p className="adv-erro" role="alert">{mensagem}</p>
+        </div>
+      </div>
+      <div className="rodape-jogar">{children}</div>
+    </main>
+  )
+}
+
+/** `jogo`: de onde a pessoa veio; sem ele (chegou por um link), ela escolhe, e `sugestao` já vem marcada */
+function Entrada({ jogo: jogoDoMenu, sugestao, onEntrar, onSair }: { jogo?: string; sugestao?: string; onEntrar: (c: string) => void; onSair: () => void }) {
+  const [escolhido, setEscolhido] = useState(sugestao ?? 'etop')
+  const jogo = jogoDoMenu ?? escolhido
   const [texto, setTexto] = useState('')
   const [criando, setCriando] = useState(false)
   const [falha, setFalha] = useState('')
@@ -109,7 +160,7 @@ function Entrada({ jogo, onEntrar, onSair }: { jogo: string; onEntrar: (c: strin
 
   return (
     <main className="config adv-config">
-      <button className="voltar" onClick={onSair}>← {JOGOS_CLIENTE[jogo]?.nome ?? 'Voltar'}</button>
+      <button className="voltar" onClick={onSair}>← {jogoDoMenu ? NOME[jogoDoMenu] : 'Início'}</button>
       <div className="config-topo">
         <Mascote pose={POSE[jogo] ?? 'boas-vindas'} tamanho={120} />
         <div>
@@ -118,8 +169,21 @@ function Entrada({ jogo, onEntrar, onSair }: { jogo: string; onEntrar: (c: strin
         </div>
       </div>
 
+      {!jogoDoMenu && (
+        <div className="adv-campo">
+          <span>Qual jogo?</span>
+          <div className="chips">
+            {Object.keys(JOGOS_CLIENTE).map((id) => (
+              <button key={id} className={'chip' + (escolhido === id ? ' ativo' : '')} aria-pressed={escolhido === id} onClick={() => setEscolhido(id)}>
+                {NOME[id]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <button className="primario adv-jogar" onClick={criar} disabled={criando}>
-        {criando ? 'Criando...' : 'Criar sala'}
+        {criando ? 'Criando…' : jogoDoMenu ? 'Criar sala' : `Criar sala de ${NOME[jogo]}`}
       </button>
       {falha && <p className="adv-erro" role="alert">{falha}</p>}
 
@@ -152,11 +216,11 @@ function Entrada({ jogo, onEntrar, onSair }: { jogo: string; onEntrar: (c: strin
   )
 }
 
-function Espera({ codigo, nome, onSair, onInicio }: { codigo: string; nome: string; onSair: () => void; onInicio: () => void }) {
-  const { sala, fimEm, conexao, erro, sair, enviar } = useSala(codigo, nome)
+function Espera({ codigo, nome, jogoDoMenu, onSair, onInicio }: { codigo: string; nome: string; jogoDoMenu?: string; onSair: () => void; onInicio: () => void }) {
+  const { sala, fimEm, conexao, erro, sair, enviar, tentarDeNovo } = useSala(codigo, nome)
   const [copiado, setCopiado] = useState(false)
-  const link = `${location.origin}/sala/${codigo}`
   const jogo = sala ? JOGOS_CLIENTE[sala.jogo] : undefined
+  const link = linkDoConvite(location.origin, codigo, sala?.jogo)
 
   async function compartilhar() {
     try {
@@ -179,20 +243,14 @@ function Espera({ codigo, nome, onSair, onInicio }: { codigo: string; nome: stri
 
   if (erro) {
     return (
-      <main className="config adv-config sala-erro">
-        <button className="voltar" onClick={onInicio}>← Início</button>
-        <div className="config-topo">
-          <Mascote pose="detetive" tamanho={110} />
-          <div>
-            <h1>Sala {codigo}</h1>
-            <p className="adv-erro" role="alert">{MENSAGEM_ERRO[erro]}</p>
-          </div>
-        </div>
-        <div className="rodape-jogar">
+      <ErroDeSala titulo={`Sala ${codigo}`} mensagem={MENSAGEM_ERRO[erro]} rotuloVoltar={`← ${jogoDoMenu ? NOME[jogoDoMenu] : 'Início'}`} onVoltar={onInicio}>
+        {erro === 'servidor' ? (
+          <button className="primario adv-jogar" onClick={tentarDeNovo}>Tentar de novo</button>
+        ) : (
           <button className="primario adv-jogar" onClick={onSair}>Criar ou entrar em outra sala</button>
-          <button className="secundario" onClick={onInicio}>Voltar ao início</button>
-        </div>
-      </main>
+        )}
+        <button className="secundario" onClick={onInicio}>{jogoDoMenu ? 'Jogar contra bots' : 'Voltar ao início'}</button>
+      </ErroDeSala>
     )
   }
 
@@ -210,7 +268,7 @@ function Espera({ codigo, nome, onSair, onInicio }: { codigo: string; nome: stri
           esperaNova="Aguardando o anfitrião começar outra partida."
           onSair={voltar}
           rotuloSair="← Sair da sala"
-          extra={conexao !== 'conectado' ? <p className="adv-espera">Reconectando...</p> : null}
+          extra={conexao !== 'conectado' ? <p className="adv-espera">Reconectando…</p> : null}
         />
       </div>
     )
@@ -225,31 +283,35 @@ function Espera({ codigo, nome, onSair, onInicio }: { codigo: string; nome: stri
         <div>
           <h1>Sala {codigo}</h1>
           <p className="sub">
-            {conexao === 'conectado' ? 'Aguardando jogadores' : conexao === 'conectando' ? 'Conectando...' : 'Reconectando...'}
+            {conexao === 'conectado' ? 'Aguardando jogadores' : conexao === 'conectando' ? 'Conectando…' : 'Reconectando…'}
           </p>
         </div>
       </div>
 
-      <button className="primario adv-jogar" onClick={compartilhar}>
-        {copiado ? 'Link copiado!' : <><IconLink size={20} aria-hidden="true" /> Convidar amigos</>}
-      </button>
+      {sala && (
+        <>
+          <button className="primario adv-jogar" onClick={compartilhar}>
+            {copiado ? 'Link copiado!' : <><IconLink size={20} aria-hidden="true" /> Convidar amigos</>}
+          </button>
 
-      <div className="adv-campo">
-        <span>Jogadores ({sala?.jogadores.length ?? 0}/{MAX_JOGADORES})</span>
-        <ul className="adv-lista-sala">
-          {sala?.jogadores.map((j) => (
-            <li key={j.id} className={j.conectado ? '' : 'off'}>
-              <span className="ponto" aria-hidden="true" />
-              <b>{j.nome}</b>
-              {j.id === sala.voce && <small> (você)</small>}
-              {j.id === sala.anfitriao && <small> <IconCrown size={14} aria-hidden="true" /> anfitrião</small>}
-              {!j.conectado && <small> offline</small>}
-            </li>
-          ))}
-        </ul>
-      </div>
+          <div className="adv-campo">
+            <span>Jogadores ({sala.jogadores.length}/{MAX_JOGADORES})</span>
+            <ul className="adv-lista-sala">
+              {sala.jogadores.map((j) => (
+                <li key={j.id} className={j.conectado ? '' : 'off'}>
+                  <span className="ponto" aria-hidden="true" />
+                  <b>{j.nome}</b>
+                  {j.id === sala.voce && <small> (você)</small>}
+                  {j.id === sala.anfitriao && <small> <IconCrown size={14} aria-hidden="true" /> anfitrião</small>}
+                  {!j.conectado && <small> offline</small>}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
 
-      {souAnfitriao && jogo ? (
+      {!sala ? null : souAnfitriao && jogo ? (
         <jogo.Lobby humanos={humanos} onIniciar={(opcoes) => enviar({ t: 'iniciar', opcoes })} />
       ) : (
         <small>O anfitrião inicia a partida quando todos entrarem.</small>

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Confirmar } from '../../components/Janela'
 import { apagarPartida, salvarPartida } from '../../plataforma/partidaSalva'
+import { nomesDosBots } from '../../plataforma/nomes'
+import { useRitmo } from '../../plataforma/pausa'
 import { criarRng } from '../../plataforma/rng'
 import { useVoltar } from '../../plataforma/voltar'
 import { jogadaBot } from './bots'
@@ -12,7 +14,7 @@ import type { Acao, Estado } from './types'
 import { visaoDe } from './visao'
 
 function jogadoresDe(c: ConfigPerguntai): ConfigJogador[] {
-  return [{ nome: c.nome, bot: null }, ...Array.from({ length: c.bots }, (_, i) => ({ nome: NOMES_BOTS[i], bot: c.nivel }))]
+  return [{ nome: c.nome, bot: null }, ...nomesDosBots(NOMES_BOTS, c.nome, c.bots).map((nome) => ({ nome, bot: c.nivel }))]
 }
 
 /** Quanto o bot "pensa" antes de agir; no duelo demora mais, para o jogador ter tempo de responder. */
@@ -69,15 +71,17 @@ export function Partida({ config, retomar, onNova, onConfig }: Props) {
     gravarPerguntasVistas(usadas ? usadas.split('|') : [])
   }, [usadas])
 
+  const { ativo } = useRitmo()
+
   // jogadas dos bots, com uma pausa para dar para acompanhar
   useEffect(() => {
-    if (estado.vencedor !== null) return
+    if (estado.vencedor !== null || !ativo) return
     const bot = quemAge(estado).find((i) => estado.jogadores[i].bot !== null)
     if (bot === undefined) return
     const espera = Math.max(0, giroEm.current + MS_GIRO + 200 - Date.now()) + pausaBot(estado, rng)
     const t = setTimeout(() => executar(jogadaBot(estadoRef.current, bot, rng)), espera)
     return () => clearTimeout(t)
-  }, [estado, rng, executar])
+  }, [estado, rng, executar, ativo])
 
 
   // a partida fica salva a cada jogada; terminada, sai do aparelho

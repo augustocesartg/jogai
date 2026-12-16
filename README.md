@@ -135,7 +135,7 @@ O repositório está conectado ao Cloudflare: um push na branch `main` dispara o
 - `public/manifest.webmanifest`: nome, cores e ícones.
 - `public/sw.js`: service worker. Na instalação guarda a página e todos os arquivos do build (lista `precache.json`, gerada pelo plugin em `vite.config.ts`), inclusive os pedaços de cada jogo carregados sob demanda; depois responde do cache e atualiza em segundo plano (stale-while-revalidate). Os scripts de módulo exigem `ignoreVary` na busca no cache, não remova.
 - Se uma atualização não aparecer nos aparelhos, incremente `CACHE` em `public/sw.js`.
-- Para regenerar os ícones PNG: `python3 design/gerar-icones.py public`.
+- Para regenerar os ícones PNG: `swift design/gerar-icones.swift` (só no macOS).
 
 ## Perguntaí
 Segundo jogo, adaptação própria das regras de um jogo de tabuleiro de perguntas (nome, perguntas e visual próprios). Dá para jogar sozinho contra 1 a 5 bots (offline) ou online com amigos, em salas por link com bots completando a sala.

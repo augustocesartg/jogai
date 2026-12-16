@@ -29,7 +29,7 @@ describe('banco do É top', () => {
       const formas = c.itens.flatMap((it) => [it.nome, ...(it.aceitas ?? [])].map(normalizarPalpite))
       expect(formas.filter((f, i) => formas.indexOf(f) !== i), c.id).toEqual([])
     }
-    expect(BANCO.length).toBeGreaterThanOrEqual(35)
+    expect(BANCO.length).toBeGreaterThanOrEqual(100)
   })
 
   it('aceita acento, maiúscula e uma letra trocada em nomes longos, mas não confunde parecidos', () => {
@@ -39,6 +39,35 @@ describe('banco do É top', () => {
     expect(posicaoNoTop(c, 'Austrlia')).toBe(5)
     expect(posicaoNoTop(c, 'Áustria')).toBeNull()
     expect(posicaoNoTop(c, 'México')).toBeNull()
+  })
+})
+
+describe('monte do É top', () => {
+  const areaDe = (id: string) => BANCO.find((c) => c.id === id)!.area
+  const monteDe = (usadas: string[], semente = 3) => {
+    const e = criarPartida([{ nome: 'A', bot: null }, { nome: 'B', bot: null }], BANCO, criarRng(semente), { usadas })
+    return [e.carta.id, ...e.monte]
+  }
+
+  it('não repete a área em seguida nas primeiras 40 cartas', () => {
+    for (let s = 0; s < 30; s++) {
+      const areas = monteDe([], s).slice(0, 40).map(areaDe)
+      expect(areas.filter((a, i) => i > 0 && a === areas[i - 1])).toEqual([])
+    }
+  })
+
+  it('mostra todas as novas antes das vistas, e as mais recentes só no fim', () => {
+    const ids = BANCO.map((c) => c.id)
+    const vistas = ids.slice(0, 60)
+    const monte = monteDe(vistas)
+    expect([...monte].sort()).toEqual([...ids].sort())
+    expect(monte.slice(0, ids.length - 60).some((id) => vistas.includes(id))).toBe(false)
+    expect(monte.slice(-12).sort()).toEqual(vistas.slice(-12).sort())
+  })
+
+  it('as cartas antigas não voltam sempre na mesma ordem', () => {
+    const ids = BANCO.map((c) => c.id)
+    expect(monteDe(ids, 1)).not.toEqual(monteDe(ids, 2))
   })
 })
 

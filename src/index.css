@@ -25,7 +25,7 @@ main { max-width: 560px; margin: 0 auto; padding: 12px 8px 32px; }
   padding: 12px 16px; border-radius: 999px; border: 2px solid var(--borda);
   background: var(--card); min-height: 44px;
 }
-.chip.ativo { border-color: var(--primaria); background: var(--palavra); font-weight: 600; }
+.chip.ativo { background: var(--palavra); font-weight: 600; }
 .primario {
   background: var(--primaria); color: #fff; border: 0; border-radius: 12px;
   padding: 14px 28px; font-weight: 600; min-height: 48px;
@@ -155,12 +155,12 @@ main { max-width: 560px; margin: 0 auto; padding: 12px 8px 32px; }
 }
 .adv-casa.marco { background: var(--palavra); }
 .adv-casa.meta { background: var(--amarelo); }
-.adv-num { position: absolute; top: 1px; left: 2px; font-size: 0.5rem; color: var(--suave); line-height: 1; }
+.adv-num { position: absolute; top: 2px; left: 2px; font-size: 0.6875rem; color: var(--suave); line-height: 1; }
 .adv-casa.meta .adv-num { color: var(--ink); font-size: 0.7rem; }
 .adv-peoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; padding: 0 1px 1px; }
 .adv-peao {
   display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%;
-  color: #fff; font-size: 0.55rem; font-weight: 700; border: 1px solid #fff;
+  color: var(--ink); font-size: 0.6rem; font-weight: 700;
 }
 .adv-inicio .adv-peao { width: 20px; height: 20px; font-size: 0.7rem; }
 
@@ -169,7 +169,7 @@ main { max-width: 560px; margin: 0 auto; padding: 12px 8px 32px; }
   display: flex; align-items: center; gap: 5px; background: var(--card); border: 1px solid var(--borda);
   border-radius: 999px; padding: 4px 10px; font-size: 0.85rem;
 }
-.adv-placar li.vez { border-color: var(--primaria); background: var(--palavra); font-weight: 600; }
+.adv-placar li.vez { background: var(--palavra); font-weight: 600; }
 .adv-ponto { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
 
 .adv-painel { background: var(--card); border: 1px solid var(--borda); border-radius: 16px; padding: 14px; margin: 10px 0; }
@@ -213,22 +213,16 @@ main { max-width: 560px; margin: 0 auto; padding: 12px 8px 32px; }
 }
 .adv-aviso {
   display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 18px;
-  background: var(--card); border: 3px solid var(--primaria); box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25);
+  background: var(--card); border: 3px solid var(--ink);
   animation: saltar both cubic-bezier(0.34, 1.56, 0.64, 1);
   max-width: 100%;
 }
 .adv-aviso strong { display: block; font-size: 1.2rem; line-height: 1.2; }
 .adv-aviso small { display: block; color: var(--suave); font-weight: 600; margin-top: 2px; }
 .adv-aviso-icone { font-size: 2.2rem; line-height: 1; }
-.adv-aviso.tom-ok { border-color: #16a34a; }
-.adv-aviso.tom-ok strong { color: #16a34a; }
-.adv-aviso.tom-ruim { border-color: #dc2626; }
-.adv-aviso.tom-ruim strong { color: #dc2626; }
-.adv-aviso.tom-comando { border-color: #d97706; }
-.adv-aviso.tom-comando strong { color: #d97706; }
 @keyframes saltar {
   0% { opacity: 0; transform: translateY(40px) scale(0.4); }
-  12% { opacity: 1; transform: translateY(-10px) scale(1.18); }
+  12% { opacity: 1; transform: translateY(-10px) scale(1.04); }
   22% { transform: translateY(0) scale(1); }
   82% { opacity: 1; transform: translateY(0) scale(1); }
   100% { opacity: 0; transform: translateY(-28px) scale(0.95); }
@@ -274,16 +268,12 @@ main { max-width: 560px; margin: 0 auto; padding: 12px 8px 32px; }
 .carregando { text-align: center; color: var(--suave); padding: 40vh 16px 0; }
 
 /* ===== Perguntaí ===== */
-.cartao-jogo.destaque.perguntai { background: #be185d; box-shadow: 0 5px 0 #9d174d; }
-.cartao-jogo.destaque.perguntai:active { box-shadow: 0 1px 0 #9d174d; }
-.cartao-jogo.destaque.perguntai small { color: #fce7f3; }
-
 .pg-placar { list-style: none; display: flex; flex-direction: column; gap: 4px; padding: 0; margin: 8px 0 2px; }
 .pg-placar li {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px;
   background: var(--card); border: 1px solid var(--borda); border-radius: 12px; padding: 6px 10px; font-size: 0.9rem;
 }
-.pg-placar li.vez { border-color: var(--primaria); background: var(--palavra); font-weight: 600; }
+.pg-placar li.vez { background: var(--palavra); font-weight: 600; }
 .pg-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pg-trilha, .pg-fichas { display: inline-flex; gap: 3px; align-items: center; }
 .pg-trilha i {
@@ -291,8 +281,6 @@ main { max-width: 560px; margin: 0 auto; padding: 12px 8px 32px; }
   display: grid; place-items: center; font-style: normal; font-size: 0.6rem;
 }
 .pg-trilha i.feita { background: var(--primaria); border-color: var(--primaria); }
-.pg-trilha i.coroa { border-color: #d97706; }
-.pg-trilha i.coroa.feita { background: #fbbf24; }
 .pg-fichas i { width: 12px; height: 12px; border-radius: 50%; border: 1px dashed var(--borda); background: transparent; }
 .pg-fichas i.tem { border: 1px solid #fff; }
 .pg-meta { display: block; color: var(--suave); text-align: center; margin: 2px 0 6px; font-size: 0.8rem; }
@@ -341,8 +329,8 @@ main { max-width: 560px; margin: 0 auto; padding: 12px 8px 32px; }
 }
 .pg-opcao:not(:disabled):active { transform: scale(0.98); }
 .pg-opcao:disabled { cursor: default; }
-.pg-opcao.certa { border-color: #16a34a; background: var(--certa); }
-.pg-opcao.errada { border-color: #dc2626; text-decoration: line-through; opacity: 0.85; }
+.pg-opcao.certa { background: var(--certa); }
+.pg-opcao.errada { text-decoration: line-through; opacity: 0.85; }
 .pg-opcao.eliminada, .pg-opcao.neutra { opacity: 0.4; }
 .pg-opcao.eliminada { text-decoration: line-through; }
 .pg-acoes { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
@@ -354,7 +342,6 @@ main { max-width: 560px; margin: 0 auto; padding: 12px 8px 32px; }
 }
 .pg-curinga span { font-size: 1.1rem; }
 .pg-curinga small { margin-left: auto; color: var(--suave); }
-.pg-curinga:not(:disabled) { border-color: var(--primaria); }
 .pg-curinga:disabled { opacity: 0.5; cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .pg-roleta-gira { animation-duration: 0.01s; }

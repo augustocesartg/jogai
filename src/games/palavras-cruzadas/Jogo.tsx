@@ -1,5 +1,7 @@
 import { IconBulb, IconCheck, IconClock, IconLayoutGrid, IconRefresh } from '@tabler/icons-react'
 import { BotaoRegras } from '../../components/BotaoRegras'
+import { BotaoSom } from '../../components/BotaoSom'
+import { FimDeJogo } from '../../components/FimDeJogo'
 import { RegrasCruzadas } from './Regras'
 import { ChuvaAdesivos } from '../../components/ChuvaAdesivos'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -7,8 +9,10 @@ import { Confirmar } from '../../components/Janela'
 import { Mascote } from '../../components/Mascote'
 import { apagarPartida, salvarPartida } from '../../plataforma/partidaSalva'
 import { useVoltar } from '../../plataforma/voltar'
+import { aoDigitar } from './digitacao'
 import { normalizar } from './normalizar'
 import { registrarAcerto } from './progresso'
+import { tocar } from './sons'
 import type { Colocada, Direcao, Tabuleiro } from './types'
 
 /** Cruzadinha em andamento guardada no aparelho. */
@@ -16,6 +20,8 @@ export interface CruzadinhaSalva {
   tabuleiro: Tabuleiro
   letras: Record<string, string>
   ajudas: number
+  /** casas reveladas pela ajuda (partidas salvas antigas não têm) */
+  reveladas?: string[]
   /** tempo jogado até salvar, em ms */
   decorrido: number
 }
@@ -58,6 +64,8 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
     setSelState(n)
   }
   const inputRef = useRef<HTMLInputElement>(null)
+  const gradeRef = useRef<HTMLDivElement>(null)
+  const dicaRef = useRef<HTMLDivElement>(null)
   // no computador a grade já abre pronta para digitar; no celular o teclado só sobe quando a pessoa toca
   const [pronta, setPronta] = useState(() => matchMedia('(pointer: fine)').matches)
   useEffect(() => {
@@ -89,15 +97,18 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
     return s
   }, [palavras, letras])
 
+  const [reveladas, setReveladas] = useState<string[]>(() => retomar?.reveladas ?? [])
   const travadas = useMemo(() => {
-    const s = new Set<string>()
+    const s = new Set<string>(reveladas)
     resolvidas.forEach((p) => celulasDe(p).forEach(([l, c]) => s.add(chave(l, c))))
     return s
-  }, [resolvidas])
+  }, [resolvidas, reveladas])
 
   const ativa = palavraEm(sel.l, sel.c, sel.d)
   const celulasAtiva = new Set(ativa ? celulasDe(ativa).map(([l, c]) => chave(l, c)) : [])
   const venceu = resolvidas.size === palavras.length
+  // toda preenchida e ainda não resolvida: a pessoa precisa saber que há letra errada
+  const temErro = ativa !== undefined && !resolvidas.has(ativa) && celulasDe(ativa).every(([l, c]) => letras[chave(l, c)])
 
   const [festa, setFesta] = useState(false)
   const [inicio] = useState(() => Date.now() - (retomar?.decorrido ?? 0))
@@ -111,8 +122,8 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
   // a grade fica salva a cada letra; completa, sai do aparelho
   useEffect(() => {
     if (venceu) apagarPartida('cruzadas')
-    else if (Object.keys(letras).length > 0) salvarPartida<CruzadinhaSalva>('cruzadas', { tabuleiro, letras, ajudas, decorrido: Date.now() - inicio })
-  }, [letras, ajudas, venceu, tabuleiro, inicio])
+    else if (Object.keys(letras).length > 0) salvarPartida<CruzadinhaSalva>('cruzadas', { tabuleiro, letras, ajudas, reveladas, decorrido: Date.now() - inicio })
+  }, [letras, ajudas, reveladas, venceu, tabuleiro, inicio])
 
   const tentarNovo = () => (!venceu && Object.keys(letras).length > 0 ? setConfirmarNovo(true) : onNovo())
   useEffect(() => {
@@ -121,6 +132,7 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
     anteriores.current = resolvidas.size
     if (novas <= 0) return
     for (let i = 0; i < novas; i++) registrarAcerto()
+    tocar(resolvidas.size === palavras.length ? 'vitoria' : 'palavra')
     // palavra completa: a dica pula para a próxima que falta, na ordem da lista
     const atual = selRef.current
     const daVez = palavras.find((p) => p.direcao === atual.d && celulasDe(p).some(([a, b]) => a === atual.l && b === atual.c))
@@ -152,14 +164,24 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
     }
     setSel({ l, c, d })
     setPronta(true)
-    inputRef.current?.focus()
+    inputRef.current?.focus({ preventScroll: true })
   }
 
+  // pela lista de dicas ou pelo avanço automático, o cursor sempre começa na primeira letra
   function selecionarPalavra(p: Colocada) {
-    const livre = celulasDe(p).find(([l, c]) => !letras[chave(l, c)]) ?? [p.linha, p.coluna]
-    setSel({ l: livre[0], c: livre[1], d: p.direcao })
+    setSel({ l: p.linha, c: p.coluna, d: p.direcao })
     setPronta(true)
-    inputRef.current?.focus()
+    inputRef.current?.focus({ preventScroll: true })
+    mostrarGrade()
+  }
+
+  /** traz a grade para logo abaixo da dica, que fica presa no topo */
+  function mostrarGrade() {
+    const grade = gradeRef.current
+    if (!grade) return
+    const topo = grade.getBoundingClientRect().top - (dicaRef.current?.offsetHeight ?? 0) - 16
+    if (topo >= 0) return
+    window.scrollBy({ top: topo, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
 
   function mover(delta: number) {
@@ -172,11 +194,32 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
     setSel({ l: prox[0], c: prox[1], d: atual.d })
   }
 
+  /** põe o cursor na direção da seta, pulando os blocos pretos; seta cruzada primeiro vira a direção da palavra */
+  function andar(dl: number, dc: number) {
+    const atual = selRef.current
+    const eixo: Direcao = dl !== 0 ? 'V' : 'H'
+    if (atual.d !== eixo && palavraEm(atual.l, atual.c, eixo)) return setSel({ ...atual, d: eixo })
+    let l = atual.l + dl
+    let c = atual.c + dc
+    while (l >= 0 && c >= 0 && l < tamanho && c < tamanho) {
+      if (mapa.has(chave(l, c))) return setSel({ l, c, d: palavraEm(l, c, eixo) ? eixo : eixo === 'H' ? 'V' : 'H' })
+      l += dl
+      c += dc
+    }
+  }
+
   function digitar(ch: string) {
     const atual = selRef.current
-    const k = chave(atual.l, atual.c)
-    if (!travadas.has(k)) setLetras((x) => ({ ...x, [k]: ch }))
-    mover(1)
+    const p = palavraEm(atual.l, atual.c, atual.d)
+    if (!p) return
+    const cels = celulasDe(p)
+    const casas = cels.map(([l, c]) => ({ letra: letras[chave(l, c)], travada: travadas.has(chave(l, c)) }))
+    const { escrever, cursor } = aoDigitar(casas, cels.findIndex(([l, c]) => l === atual.l && c === atual.c), ch)
+    if (escrever !== null) {
+      const k = chave(...cels[escrever])
+      setLetras((x) => ({ ...x, [k]: ch }))
+    }
+    setSel({ l: cels[cursor][0], c: cels[cursor][1], d: atual.d })
   }
 
   function apagar() {
@@ -202,17 +245,31 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
     if (e.key === 'Backspace') {
       e.preventDefault()
       apagar()
-    } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') mover(1)
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') mover(-1)
+      return
+    }
+    const passo = ({ ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] } as Record<string, [number, number]>)[e.key]
+    if (!passo) return
+    e.preventDefault()
+    andar(...passo)
   }
 
   function revelar() {
-    const k = chave(sel.l, sel.c)
-    const certa = mapa.get(k)?.letra
-    if (certa && !travadas.has(k)) {
-      if (letras[k] !== certa) setAjudas((a) => a + 1)
-      setLetras((x) => ({ ...x, [k]: certa }))
-    }
+    const atual = selRef.current
+    const p = palavraEm(atual.l, atual.c, atual.d)
+    if (!p) return
+    const cels = celulasDe(p)
+    const livres = cels.filter(([l, c]) => !travadas.has(chave(l, c)))
+    // a casa do cursor; se ela já está certa, a próxima da palavra que falta
+    const i = cels.findIndex(([l, c]) => l === atual.l && c === atual.c)
+    const alvo = livres.find((x) => cels.indexOf(x) >= i) ?? livres[0]
+    if (!alvo) return
+    const k = chave(...alvo)
+    setAjudas((a) => a + 1)
+    setReveladas((r) => [...r, k])
+    setLetras((x) => ({ ...x, [k]: mapa.get(k)!.letra }))
+    const prox = livres.find((x) => cels.indexOf(x) > cels.indexOf(alvo)) ?? alvo
+    setSel({ l: prox[0], c: prox[1], d: atual.d })
+    if (pronta) inputRef.current?.focus({ preventScroll: true })
   }
 
   // leitor de tela: em que palavras a casa está, qual letra de cada uma e o que já foi digitado
@@ -232,21 +289,25 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
     palavras.filter((p) => p.direcao === d).sort((a, b) => a.numero - b.numero)
 
   return (
-    <main className="jogo">
+    <main className="jogo cruzadinha">
       <header className="barra">
         <button className="voltar" onClick={onConfig}>← Matérias</button>
         <span className="placar">
           {resolvidas.size}/{palavras.length}
           <Mascote pose={festa || venceu ? 'comemorando' : 'boas-vindas'} tamanho={44} className="mascote-mini" />
         </span>
-        <BotaoRegras jogo="Palavras Cruzadas"><RegrasCruzadas /></BotaoRegras>
+        <span className="barra-acoes">
+          <BotaoRegras jogo="Palavras Cruzadas"><RegrasCruzadas /></BotaoRegras>
+          <BotaoSom />
+        </span>
       </header>
 
-      <div className="dica-ativa" aria-live="polite">
+      <div ref={dicaRef} className="dica-ativa" aria-live="polite">
         {ativa ? (
           <>
             <strong>{ativa.numero}{ativa.direcao === 'H' ? '→' : '↓'}</strong> {ativa.palavra.dica}
             <small> ({ativa.palavra.chave.length} letras)</small>
+            {temErro && <small className="dica-erro">Está completa, mas tem letra errada.</small>}
             {!pronta && <small className="dica-tocar">Toque na grade para digitar</small>}
           </>
         ) : (
@@ -255,6 +316,7 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
       </div>
 
       <div
+        ref={gradeRef}
         className="grade"
         style={{ gridTemplateColumns: `repeat(${tamanho}, 1fr)` }}
         role="group"
@@ -271,11 +333,14 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
             celulasAtiva.has(k) ? 'na-palavra' : '',
             sel.l === l && sel.c === c ? 'foco' : '',
             travadas.has(k) ? 'certa' : '',
+            temErro && celulasAtiva.has(k) && !travadas.has(k) ? 'com-erro' : '',
           ].join(' ')
           return (
             <button
               key={k}
               className={cls}
+              // uma parada só no Tab; dentro da grade quem anda são as setas
+              tabIndex={sel.l === l && sel.c === c ? 0 : -1}
               onClick={() => selecionar(l, c)}
               aria-current={sel.l === l && sel.c === c ? 'true' : undefined}
               aria-label={rotuloCasa(l, c)}
@@ -306,31 +371,28 @@ export function Jogo({ tabuleiro, retomar, onNovo, onConfig }: Props) {
       </div>
 
       {venceu && !resumoFechado && (
-        <div className="vitoria-fundo" role="dialog" aria-modal="true" aria-label="Resumo da partida">
-          <ChuvaAdesivos Icone={IconLayoutGrid} onde="na cruzadinha" />
-          <div className="vitoria-tela">
-            <Mascote pose="comemorando" tamanho={150} />
-            <h2>Parabéns!</h2>
-            <p>Você completou a cruzadinha.</p>
-            <dl className="resumo">
-              <div>
-                <dt><IconClock size={18} aria-hidden="true" /> Tempo</dt>
-                <dd>{formatarTempo((fim ?? inicio) - inicio)}</dd>
-              </div>
-              <div>
-                <dt><IconCheck size={18} aria-hidden="true" /> Acertos</dt>
-                <dd>{resolvidas.size}/{palavras.length}</dd>
-              </div>
-              <div>
-                <dt><IconBulb size={18} aria-hidden="true" /> Ajudas</dt>
-                <dd>{ajudas}</dd>
-              </div>
-            </dl>
-            <button className="primario" onClick={onNovo}>Jogar de novo</button>
-            <button className="secundario" onClick={() => setResumoFechado(true)}>Ver cruzadinha</button>
-            <button className="voltar" onClick={onConfig}>Mudar matérias</button>
-          </div>
-        </div>
+        <FimDeJogo rotulo="Resumo da partida" onFechar={() => setResumoFechado(true)} chuva={<ChuvaAdesivos Icone={IconLayoutGrid} onde="na cruzadinha" />}>
+          <Mascote pose="comemorando" tamanho={150} />
+          <h2>Parabéns!</h2>
+          <p>Você completou a cruzadinha.</p>
+          <dl className="resumo">
+            <div>
+              <dt><IconClock size={18} aria-hidden="true" /> Tempo</dt>
+              <dd>{formatarTempo((fim ?? inicio) - inicio)}</dd>
+            </div>
+            <div>
+              <dt><IconCheck size={18} aria-hidden="true" /> Acertos</dt>
+              <dd>{resolvidas.size}/{palavras.length}</dd>
+            </div>
+            <div>
+              <dt><IconBulb size={18} aria-hidden="true" /> Ajudas</dt>
+              <dd>{ajudas}</dd>
+            </div>
+          </dl>
+          <button className="primario" onClick={onNovo}>Jogar de novo</button>
+          <button className="secundario" onClick={() => setResumoFechado(true)}>Ver cruzadinha</button>
+          <button className="voltar" onClick={onConfig}>Mudar matérias</button>
+        </FimDeJogo>
       )}
 
       {confirmarNovo && (

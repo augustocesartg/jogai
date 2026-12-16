@@ -5,6 +5,8 @@ import { aplicar, criarPartida, NOMES_BOTS, type ConfigJogador } from './motor'
 import { gravarCartasUsadas, lerCartasUsadas, type ConfigAdivinhai } from './progresso'
 import { Confirmar } from '../../components/Janela'
 import { apagarPartida, salvarPartida } from '../../plataforma/partidaSalva'
+import { nomesDosBots } from '../../plataforma/nomes'
+import { useRitmo } from '../../plataforma/pausa'
 import { criarRng } from '../../plataforma/rng'
 import { useVoltar } from '../../plataforma/voltar'
 import { TelaPartida } from './TelaPartida'
@@ -14,7 +16,7 @@ import { visaoDe } from './visao'
 function jogadoresDe(c: ConfigAdivinhai): ConfigJogador[] {
   return [
     { nome: c.nome, bot: null },
-    ...Array.from({ length: c.bots }, (_, i) => ({ nome: NOMES_BOTS[i], bot: c.nivel })),
+    ...nomesDosBots(NOMES_BOTS, c.nome, c.bots).map((nome) => ({ nome, bot: c.nivel })),
   ]
 }
 
@@ -64,12 +66,14 @@ export function Partida({ config, retomar, onNova, onConfig }: Props) {
   const r = estado.rodada
   const jogador = estado.jogadores[r.vez]
 
+  const { ativo } = useRitmo()
+
   // jogada automática dos bots, com uma pausa para dar para acompanhar
   useEffect(() => {
-    if (estado.vencedor !== null || r.fase === 'fim' || jogador.bot === null) return
+    if (estado.vencedor !== null || r.fase === 'fim' || jogador.bot === null || !ativo) return
     const t = setTimeout(() => executar(jogadaBot(estadoRef.current, rng)), 1000 + rng() * 700)
     return () => clearTimeout(t)
-  }, [estado, r.fase, jogador.bot, rng, executar])
+  }, [estado, r.fase, jogador.bot, rng, executar, ativo])
 
   return (
     <>

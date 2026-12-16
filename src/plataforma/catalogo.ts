@@ -2,10 +2,17 @@ import type { Pose } from '../components/Mascote'
 
 // Nome e frase de cada jogo: a mesma frase na home e na tela do jogo.
 
+export const NOME: Record<string, string> = {
+  etop: 'É top',
+  adivinhai: 'Adivinhaí',
+  perguntai: 'Perguntaí',
+  cruzadas: 'Palavras Cruzadas',
+}
+
 export const FRASE: Record<string, string> = {
-  etop: 'Diga o que está no Top 10, blefe e conteste com “Não é top!”',
-  adivinhai: 'Descubra a resposta com o mínimo de pistas. Contra bots ou online com amigos',
-  perguntai: 'Gire a roleta, responda e junte as fichas',
+  etop: 'Acerte o Top 10 ou blefe sem ser pego. Contra bots ou online',
+  adivinhai: 'Descubra com o mínimo de pistas. Contra bots ou online',
+  perguntai: 'Gire a roleta e junte as fichas. Contra bots ou online',
   cruzadas: 'História, artes, ciência e geografia',
 }
 

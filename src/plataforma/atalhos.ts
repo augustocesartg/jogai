@@ -14,6 +14,8 @@ export function useAtalhos(teclas: Record<string, (() => void) | undefined>) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
       const alvo = e.target as HTMLElement | null
       if (alvo?.closest('input, textarea, select, [contenteditable="true"]')) return
+      // espaço e Enter num botão em foco acionam o botão, não o jogo
+      if ((e.key === ' ' || e.key === 'Enter') && alvo?.closest('button, a, summary, [role="switch"]')) return
       if (document.querySelector('[aria-modal="true"]')) return
       const acao = atual.current[e.key.toLowerCase()]
       if (!acao) return

@@ -1,8 +1,8 @@
 import { distancia, normalizarPalpite } from '../adivinhai/palpite'
 import { embaralhar, type Rng } from '../../plataforma/rng'
-import { VIDAS, type Acao, type CategoriaTop, type Dito, type Estado, type Evento, type NivelBot } from './types'
+import { VIDAS, type Acao, type Area, type CategoriaTop, type Dito, type Estado, type Evento, type NivelBot } from './types'
 
-export const NOMES_BOTS = ['Ana', 'Beto', 'Caio', 'Duda', 'Edu', 'Fabi', 'Gui', 'Helô', 'Iuri']
+export const NOMES_BOTS = ['Ana', 'Beto', 'Caio', 'Duda', 'Edu', 'Fabi', 'Gui', 'Helô', 'Iuri', 'Lia']
 const CORES = ['#FFC83D', '#4FD8A6', '#FF7AB6', '#8B7BFF', '#5AA9FF', '#FF9A4D', '#E0A21B', '#10B981', '#EC4899', '#3B82F6']
 export const corDe = (i: number) => CORES[i % CORES.length]
 
@@ -71,15 +71,39 @@ function proximoEntre(e: Estado, de: number, quem: number[]): number {
   return de
 }
 
-/** Sorteia o monte: cartas nunca vistas primeiro, depois as vistas há mais tempo. */
-function montarMonte(banco: CategoriaTop[], usadas: string[], rng: Rng): string[] {
-  const novas = embaralhar(banco.filter((c) => !usadas.includes(c.id)), rng).map((c) => c.id)
-  const antigas = usadas.filter((id) => banco.some((c) => c.id === id))
-  return [...novas, ...antigas]
+/** Quantas cartas já vistas, da mais antiga para a mais nova, são embaralhadas juntas ao voltarem. */
+const BLOCO_ANTIGAS = 12
+
+/** Reordena o mínimo para não sair a mesma área duas vezes seguidas, enquanto houver outra no grupo. */
+function alternarAreas(cartas: CategoriaTop[], areaAnterior?: Area): CategoriaTop[] {
+  const resto = [...cartas]
+  const ordem: CategoriaTop[] = []
+  let anterior = areaAnterior
+  while (resto.length > 0) {
+    const k = Math.max(0, resto.findIndex((c) => c.area !== anterior))
+    const [carta] = resto.splice(k, 1)
+    ordem.push(carta)
+    anterior = carta.area
+  }
+  return ordem
+}
+
+/**
+ * Sorteia o monte: cartas nunca vistas primeiro, depois as vistas há mais tempo.
+ * As antigas são embaralhadas em blocos, para não voltarem sempre na mesma ordem.
+ */
+function montarMonte(banco: CategoriaTop[], usadas: string[], rng: Rng, areaAnterior?: Area): string[] {
+  const novas = banco.filter((c) => !usadas.includes(c.id))
+  const antigas = usadas.flatMap((id) => banco.find((c) => c.id === id) ?? [])
+  const grupos = [novas]
+  for (let i = 0; i < antigas.length; i += BLOCO_ANTIGAS) grupos.push(antigas.slice(i, i + BLOCO_ANTIGAS))
+  const monte: CategoriaTop[] = []
+  for (const g of grupos) monte.push(...alternarAreas(embaralhar(g, rng), monte.at(-1)?.area ?? areaAnterior))
+  return monte.map((c) => c.id)
 }
 
 function puxarCarta(e: Estado, banco: CategoriaTop[], rng: Rng): CategoriaTop {
-  if (e.monte.length === 0) e.monte = montarMonte(banco, [], rng).filter((id) => id !== e.carta?.id)
+  if (e.monte.length === 0) e.monte = montarMonte(banco, [], rng, e.carta?.area).filter((id) => id !== e.carta?.id)
   const id = e.monte.shift()!
   e.usadas = [...e.usadas.filter((x) => x !== id), id]
   return banco.find((c) => c.id === id)!

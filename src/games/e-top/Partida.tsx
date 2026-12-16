@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Confirmar } from '../../components/Janela'
 import { apagarPartida, salvarPartida } from '../../plataforma/partidaSalva'
 import { criarRng } from '../../plataforma/rng'
+import { nomesDosBots } from '../../plataforma/nomes'
+import { useRitmo } from '../../plataforma/pausa'
 import { maisTempo } from '../../plataforma/preferencias'
 import { useVoltar } from '../../plataforma/voltar'
 import { BANCO } from './banco'
@@ -12,7 +14,7 @@ import { TelaPartida } from './TelaPartida'
 import type { Acao, Estado } from './types'
 
 function jogadoresDe(c: ConfigETop): ConfigJogador[] {
-  return [{ nome: c.nome, bot: null }, ...Array.from({ length: c.bots }, (_, i) => ({ nome: NOMES_BOTS[i], bot: c.nivel }))]
+  return [{ nome: c.nome, bot: null }, ...nomesDosBots(NOMES_BOTS, c.nome, c.bots).map((nome) => ({ nome, bot: c.nivel }))]
 }
 
 interface Props {
@@ -39,18 +41,8 @@ export function Partida({ config, retomar, onNova, onConfig }: Props) {
   const [estado, setEstado] = useState<Estado>(inicial)
   const estadoRef = useRef<Estado>(inicial)
   const [fator] = useState(() => (maisTempo() ? 2 : 1))
-  // fora da tela (outro app, tela apagada) o relógio para; ao voltar, a janela de contestação recomeça inteira
-  const [visivel, setVisivel] = useState(() => document.visibilityState !== 'hidden')
-  const [voltas, setVoltas] = useState(0)
-  useEffect(() => {
-    const mudou = () => {
-      const v = document.visibilityState !== 'hidden'
-      setVisivel(v)
-      if (v) setVoltas((n) => n + 1)
-    }
-    document.addEventListener('visibilitychange', mudou)
-    return () => document.removeEventListener('visibilitychange', mudou)
-  }, [])
+  // com as regras abertas ou fora da tela o relógio para; ao voltar, a janela de contestação recomeça inteira
+  const { ativo, voltas } = useRitmo()
 
   const executar = useCallback(
     (a: Acao) => {
@@ -70,7 +62,7 @@ export function Partida({ config, retomar, onNova, onConfig }: Props) {
 
   // bots: a vez deles, a contestação (quem grita primeiro) e o fim da janela sem contestação
   useEffect(() => {
-    if (estado.vencedor !== null || !visivel) return
+    if (estado.vencedor !== null || !ativo) return
     const timers: ReturnType<typeof setTimeout>[] = []
     if (estado.fase === 'palpitar' && estado.jogadores[estado.vez].bot) {
       const bot = estado.vez
@@ -91,7 +83,7 @@ export function Partida({ config, retomar, onNova, onConfig }: Props) {
       timers.push(setTimeout(() => executar({ tipo: 'proxima' }), 3500))
     }
     return () => timers.forEach(clearTimeout)
-  }, [estado, rng, executar, visivel, fator])
+  }, [estado, rng, executar, ativo, fator])
 
   // a partida fica salva a cada jogada; terminada, sai do aparelho
   useEffect(() => {

@@ -1,10 +1,11 @@
+import { IconHash, IconZoomQuestion, IconFlag } from '@tabler/icons-react'
 import { useState } from 'react'
-import { Ajustes, BotoesJogar, CampoNome } from '../../components/ConfigJogo'
+import { Ajustes, BotoesJogar, CampoNome, ComoJogar, type Passo } from '../../components/ConfigJogo'
 import { Mascote } from '../../components/Mascote'
 import { FRASE } from '../../plataforma/catalogo'
 import { nomeParaJogar } from '../../plataforma/preferencias'
 import { useVoltar } from '../../plataforma/voltar'
-import { gravarConfig, lerConfig, type ConfigAdivinhai } from './progresso'
+import { gravarConfig, lerConfig, lerCartasUsadas, type ConfigAdivinhai } from './progresso'
 import { RegrasAdivinhai } from './Regras'
 import type { NivelBot } from './types'
 
@@ -14,18 +15,32 @@ const NIVEIS: { id: NivelBot; nome: string }[] = [
   { id: 'dificil', nome: 'Difícil' },
 ]
 
+const PASSOS: Passo[] = [
+  { Icone: IconHash, titulo: 'Escolha um número', texto: 'De 1 a 20, às cegas: cada um esconde uma pista ou uma surpresa.' },
+  { Icone: IconZoomQuestion, titulo: 'Chute ou passe', texto: 'Descubra quem, o quê, onde ou quando a carta esconde.' },
+  { Icone: IconFlag, titulo: 'Chegue antes do Mediador', texto: 'Com menos pistas você anda mais casas. Ele anda quando ninguém acerta.' },
+]
+
 interface Props {
   onJogar: (c: ConfigAdivinhai) => void
   onOnline: (nome: string) => void
   onSair: () => void
   /** há uma partida salva: mostra "Continuar partida" */
   onContinuar?: () => void
+  /** onde a partida salva parou */
+  ondeParou?: string
 }
 
-export function Configuracao({ onJogar, onOnline, onSair, onContinuar }: Props) {
+export function Configuracao({ onJogar, onOnline, onSair, onContinuar, ondeParou }: Props) {
   useVoltar(onSair)
+  const [novato] = useState(() => lerCartasUsadas().length === 0)
   const [config, setConfig] = useState<ConfigAdivinhai>(lerConfig)
-  const atualizar = (parcial: Partial<ConfigAdivinhai>) => setConfig((c) => ({ ...c, ...parcial }))
+  // grava a cada ajuste: sair sem jogar não perde a escolha
+  const atualizar = (parcial: Partial<ConfigAdivinhai>) => {
+    const nova = { ...config, ...parcial }
+    gravarConfig(nova)
+    setConfig(nova)
+  }
   const nivel = NIVEIS.find((n) => n.id === config.nivel)?.nome ?? ''
   const resumo = (config.bots === 0 ? 'Só você e o Mediador' : `${config.bots} ${config.bots === 1 ? 'bot' : 'bots'}`) + ` · ${nivel}`
 
@@ -52,7 +67,7 @@ export function Configuracao({ onJogar, onOnline, onSair, onContinuar }: Props) 
         </div>
       </div>
 
-      <Ajustes resumo={resumo}>
+      <Ajustes haSalva={!!onContinuar} resumo={resumo}>
         <CampoNome />
 
         <div className="adv-campo">
@@ -83,12 +98,11 @@ export function Configuracao({ onJogar, onOnline, onSair, onContinuar }: Props) 
         </div>
       </Ajustes>
 
-      <details className="adv-regras">
-        <summary>Como jogar</summary>
+      <ComoJogar passos={PASSOS} novato={novato && !onContinuar}>
         <RegrasAdivinhai />
-      </details>
+      </ComoJogar>
 
-      <BotoesJogar onJogar={jogar} onContinuar={onContinuar} onOnline={online} />
+      <BotoesJogar onJogar={jogar} onContinuar={onContinuar} ondeParou={ondeParou} onOnline={online} />
     </main>
   )
 }

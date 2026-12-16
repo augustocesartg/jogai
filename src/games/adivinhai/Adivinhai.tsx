@@ -33,6 +33,7 @@ export function Adivinhai({ onSair, continuar }: { onSair: () => void; continuar
       <Configuracao
         onSair={onSair}
         onOnline={setOnline}
+        ondeParou={salva ? `Rodada ${salva.estado.rodadaNum} · você na casa ${salva.estado.jogadores[0].pos}` : undefined}
         onJogar={(c) => {
           setRetomar(undefined)
           setConfig(c)

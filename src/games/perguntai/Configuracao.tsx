@@ -1,10 +1,11 @@
+import { IconChartPie, IconCheck, IconCrown } from '@tabler/icons-react'
 import { useState } from 'react'
-import { Ajustes, BotoesJogar, CampoNome } from '../../components/ConfigJogo'
+import { Ajustes, BotoesJogar, CampoNome, ComoJogar, type Passo } from '../../components/ConfigJogo'
 import { Mascote } from '../../components/Mascote'
 import { FRASE } from '../../plataforma/catalogo'
 import { nomeParaJogar } from '../../plataforma/preferencias'
 import { useVoltar } from '../../plataforma/voltar'
-import { gravarConfig, lerConfig, type ConfigPerguntai } from './progresso'
+import { gravarConfig, lerConfig, lerPerguntasVistas, type ConfigPerguntai } from './progresso'
 import { RegrasPerguntai } from './Regras'
 import type { NivelBot } from './types'
 
@@ -20,18 +21,32 @@ const DURACOES: { fichas: number; nome: string; dica: string }[] = [
   { fichas: 6, nome: 'Completa', dica: '6 fichas' },
 ]
 
+const PASSOS: Passo[] = [
+  { Icone: IconChartPie, titulo: 'Gire a roleta', texto: 'Ela sorteia uma de 6 categorias, ou a Coroa.' },
+  { Icone: IconCheck, titulo: 'Acertou? Jogue de novo', texto: 'Cada acerto avança uma casa na sua trilha até a Coroa.' },
+  { Icone: IconCrown, titulo: 'Na Coroa, ganhe a ficha', texto: 'Acerte a categoria que escolher. Vence quem juntar as fichas primeiro.' },
+]
+
 interface Props {
   onJogar: (c: ConfigPerguntai) => void
   onOnline: (nome: string) => void
   onSair: () => void
   /** há uma partida salva: mostra "Continuar partida" */
   onContinuar?: () => void
+  /** onde a partida salva parou */
+  ondeParou?: string
 }
 
-export function Configuracao({ onJogar, onOnline, onSair, onContinuar }: Props) {
+export function Configuracao({ onJogar, onOnline, onSair, onContinuar, ondeParou }: Props) {
   useVoltar(onSair)
+  const [novato] = useState(() => lerPerguntasVistas().length === 0)
   const [config, setConfig] = useState<ConfigPerguntai>(lerConfig)
-  const atualizar = (parcial: Partial<ConfigPerguntai>) => setConfig((c) => ({ ...c, ...parcial }))
+  // grava a cada ajuste: sair sem jogar não perde a escolha
+  const atualizar = (parcial: Partial<ConfigPerguntai>) => {
+    const nova = { ...config, ...parcial }
+    gravarConfig(nova)
+    setConfig(nova)
+  }
   const nivel = NIVEIS.find((n) => n.id === config.nivel)?.nome ?? ''
 
   function jogar() {
@@ -57,7 +72,7 @@ export function Configuracao({ onJogar, onOnline, onSair, onContinuar }: Props) 
         </div>
       </div>
 
-      <Ajustes resumo={`${config.bots} ${config.bots === 1 ? 'bot' : 'bots'} · ${nivel} · ${config.fichas} fichas`}>
+      <Ajustes haSalva={!!onContinuar} resumo={`${config.bots} ${config.bots === 1 ? 'bot' : 'bots'} · ${nivel} · ${config.fichas} fichas`}>
         <CampoNome />
 
         <div className="adv-campo">
@@ -94,12 +109,11 @@ export function Configuracao({ onJogar, onOnline, onSair, onContinuar }: Props) 
         </div>
       </Ajustes>
 
-      <details className="adv-regras">
-        <summary>Como jogar</summary>
+      <ComoJogar passos={PASSOS} novato={novato && !onContinuar}>
         <RegrasPerguntai />
-      </details>
+      </ComoJogar>
 
-      <BotoesJogar onJogar={jogar} onContinuar={onContinuar} onOnline={online} />
+      <BotoesJogar onJogar={jogar} onContinuar={onContinuar} ondeParou={ondeParou} onOnline={online} />
     </main>
   )
 }

@@ -2,4 +2,4 @@
 export type NivelBot = 'facil' | 'medio' | 'dificil'
 
 /** Cores dos peões, na ordem dos jogadores. */
-export const CORES = ['#4F46E5', '#EC4899', '#10B981', '#3B82F6', '#F97316', '#8B5CF6']
+export const CORES = ['#8B7BFF', '#FF7AB6', '#4FD8A6', '#5AA9FF', '#FF9A4D', '#FFC83D']

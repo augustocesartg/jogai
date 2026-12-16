@@ -44,7 +44,7 @@ const PESOS: Record<NivelBot, Record<NivelPergunta, number>> = {
 /** Fração das perguntas de uma categoria (as mais recentes) que não volta logo depois de o ciclo recomeçar. */
 const RECENTES = 0.2
 
-export const NOMES_BOTS = ['Ana', 'Beto', 'Carla', 'Davi', 'Eva']
+export const NOMES_BOTS = ['Ana', 'Beto', 'Carla', 'Davi', 'Eva', 'Fabi']
 
 const nomeDe = (e: Estado, i: number) => e.jogadores[i].nome
 

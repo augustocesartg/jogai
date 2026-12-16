@@ -1,13 +1,16 @@
-import { IconAlarm, IconCards, IconConfetti, IconDice, IconEyeOff, IconPlayerPause, IconPlayerTrackNext, IconPlayerTrackPrev, IconRepeat, IconRobot, IconVolume, IconVolumeOff, IconX, IconZoomQuestion } from '@tabler/icons-react'
+import { IconAlarm, IconCards, IconConfetti, IconDice, IconEyeOff, IconPlayerPause, IconPlayerTrackNext, IconPlayerTrackPrev, IconRepeat, IconRobot, IconX, IconZoomQuestion } from '@tabler/icons-react'
 import { IconScale } from '@tabler/icons-react'
+import { nomeNoPlacar } from '../../plataforma/nomes'
+import { FimDeJogo } from '../../components/FimDeJogo'
 import { BotaoRegras } from '../../components/BotaoRegras'
+import { BotaoSom } from '../../components/BotaoSom'
 import { RegrasAdivinhai } from './Regras'
 import { IconeCategoria } from '../../components/IconesCategoria'
 import { ChuvaAdesivos } from '../../components/ChuvaAdesivos'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Mascote } from '../../components/Mascote'
 import { TEXTO_COMANDO } from './motor'
-import { definirSom, somLigado, tocar, type Som } from './sons'
+import { tocar, type Som } from './sons'
 import { Tabuleiro, type Peao } from './Tabuleiro'
 import { CATEGORIAS, CASAS, TOTAL_ITENS, type Acao } from './types'
 import type { Visao } from './visao'
@@ -89,7 +92,6 @@ export function TelaPartida({ visao: estado, eu, fimEm, agir, onNova, esperaNova
   const [resumoFechado, setResumoFechado] = useState(false)
   const [avisos, setAvisos] = useState<Aviso[]>([])
   const [festa, setFesta] = useState(false)
-  const [som, setSom] = useState(somLigado)
   const contadorAviso = useRef(0)
   const anterior = useRef(estado)
 
@@ -138,17 +140,7 @@ export function TelaPartida({ visao: estado, eu, fimEm, agir, onNova, esperaNova
         </span>
         <span className="barra-acoes">
         <BotaoRegras jogo="Adivinhaí"><RegrasAdivinhai /></BotaoRegras>
-        <button
-          className="adv-som"
-          aria-label={som ? 'Desligar o som' : 'Ligar o som'}
-          aria-pressed={som}
-          onClick={() => {
-            definirSom(!som)
-            setSom(!som)
-          }}
-        >
-          {som ? <IconVolume size={22} aria-hidden="true" /> : <IconVolumeOff size={22} aria-hidden="true" />}
-        </button>
+        <BotaoSom />
         </span>
       </header>
 
@@ -170,7 +162,7 @@ export function TelaPartida({ visao: estado, eu, fimEm, agir, onNova, esperaNova
         {estado.jogadores.map((j, i) => (
           <li key={`${j.id}:${j.pos}`} className={(r.vez === i && r.fase !== 'fim' ? 'vez' : '') + (j.pos > 0 ? ' pulso' : '')}>
             <span className="adv-ponto" style={{ background: j.cor }} />
-            {j.nome}{j.bot && <> <IconRobot className="bot" size={16} aria-label="bot" /></>}{i === eu && eu > 0 && j.nome !== 'Você' ? ' (você)' : ''} <b>{Math.min(j.pos, CASAS)}</b>
+            {nomeNoPlacar(j.nome, i === eu)}{j.bot && <> <IconRobot className="bot" size={16} aria-label="bot" /></>} <b>{Math.min(j.pos, CASAS)}</b>
           </li>
         ))}
         <li key={`mediador:${estado.mediador}`} className={'adv-mediador' + (estado.mediador > 0 ? ' pulso' : '')}>
@@ -295,34 +287,31 @@ export function TelaPartida({ visao: estado, eu, fimEm, agir, onNova, esperaNova
       )}
 
       {estado.vencedor !== null && !resumoFechado && (
-        <div className="vitoria-fundo" role="dialog" aria-modal="true" aria-label="Fim da partida">
-          {euVenci && <ChuvaAdesivos Icone={IconZoomQuestion} onde="no Adivinhaí" />}
-          <div className="vitoria-tela">
-            <Mascote pose={euVenci ? 'comemorando' : 'detetive'} tamanho={150} />
-            <h2>{euVenci ? 'Você venceu!' : `${nomeVencedor} venceu!`}</h2>
-            <p>{euVenci ? 'Mandou bem nas pistas.' : estado.vencedor === 'mediador' ? 'Dessa vez o Mediador levou.' : 'Boa partida!'}</p>
-            <ul className="adv-final">
-              {[
-                ...estado.jogadores.map((j) => ({ nome: j.nome, pos: j.pos, cor: j.cor })),
-                { nome: 'Mediador', pos: estado.mediador, cor: COR_MEDIADOR },
-              ]
-                .sort((a, b) => b.pos - a.pos)
-                .map((p) => (
-                  <li key={p.nome}>
-                    <span className="adv-ponto" style={{ background: p.cor }} />
-                    {p.nome} <b>{Math.min(p.pos, CASAS)}</b>
-                  </li>
-                ))}
-            </ul>
-            {onNova ? (
-              <button className="primario" onClick={onNova}>Jogar de novo</button>
-            ) : (
-              <p className="adv-espera">{esperaNova}</p>
-            )}
-            <button className="secundario" onClick={() => setResumoFechado(true)}>Ver tabuleiro</button>
-            <button className="voltar" onClick={onSair}>Sair</button>
-          </div>
-        </div>
+        <FimDeJogo onFechar={() => setResumoFechado(true)} chuva={euVenci && <ChuvaAdesivos Icone={IconZoomQuestion} onde="no Adivinhaí" />}>
+          <Mascote pose={euVenci ? 'comemorando' : 'detetive'} tamanho={150} />
+          <h2>{euVenci ? 'Você venceu!' : `${nomeVencedor} venceu!`}</h2>
+          <p>{euVenci ? 'Mandou bem nas pistas.' : estado.vencedor === 'mediador' ? 'Dessa vez o Mediador levou.' : 'Boa partida!'}</p>
+          <ul className="adv-final">
+            {[
+              ...estado.jogadores.map((j, i) => ({ nome: nomeNoPlacar(j.nome, i === eu), pos: j.pos, cor: j.cor })),
+              { nome: 'Mediador', pos: estado.mediador, cor: COR_MEDIADOR },
+            ]
+              .sort((a, b) => b.pos - a.pos)
+              .map((p) => (
+                <li key={p.nome}>
+                  <span className="adv-ponto" style={{ background: p.cor }} />
+                  {p.nome} <b>{Math.min(p.pos, CASAS)}</b>
+                </li>
+              ))}
+          </ul>
+          {onNova ? (
+            <button className="primario" onClick={onNova}>Jogar de novo</button>
+          ) : (
+            <p className="adv-espera">{esperaNova}</p>
+          )}
+          <button className="secundario" onClick={() => setResumoFechado(true)}>Ver tabuleiro</button>
+          <button className="voltar" onClick={onSair}>Sair</button>
+        </FimDeJogo>
       )}
       {extra}
     </main>
