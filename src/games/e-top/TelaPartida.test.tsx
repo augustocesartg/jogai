@@ -24,6 +24,19 @@ describe('fim da rodada do É top', () => {
     expect(tela).not.toContain(`“${pego}” (Ana)`)
   })
 
+  it('na sala, mostra quem está pronto e só deixa tocar uma vez', () => {
+    let e = criarPartida([{ nome: 'Eu', bot: null }, { nome: 'Ana', bot: null }, { nome: 'Beto', bot: null }], BANCO, rng, { inicio: 0 })
+    e = ag(ag(e, { tipo: 'passar', jogador: 0 }), { tipo: 'passar', jogador: 1 })
+    const sala = (x: Estado) =>
+      renderToStaticMarkup(<TelaPartida estado={x} eu={0} janelaMs={5000} presentes={[0, 1]} agir={() => {}} onNova={null} onSair={() => {}} />)
+    expect(sala(e)).toContain('0 de 2 prontos')
+    expect(sala(e)).toContain('Próxima carta')
+    const depois = sala(ag(e, { tipo: 'pronto', jogador: 0 }))
+    expect(depois).toContain('1 de 2 prontos')
+    expect(depois).toContain('Esperando Ana…')
+    expect(depois).not.toContain('Próxima carta')
+  })
+
   it('sem blefes, não mostra a linha', () => {
     let e = criarPartida([{ nome: 'Eu', bot: null }, { nome: 'Ana', bot: null }], BANCO, rng, { inicio: 0 })
     e = ag(e, { tipo: 'passar', jogador: 0 })

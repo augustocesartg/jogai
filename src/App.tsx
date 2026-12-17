@@ -1,5 +1,6 @@
 import { IconChartPie, IconChevronRight, IconLayoutGrid, IconListNumbers, IconPlayerPlayFilled, IconSettings, IconZoomQuestion } from '@tabler/icons-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { CartaoConvite } from './components/CartaoConvite'
 import { DicaInstalar } from './components/DicaInstalar'
 import { Mascote } from './components/Mascote'
 import { Protecao } from './components/Protecao'
@@ -141,6 +142,8 @@ function Home({ onJogar, onConfig }: { onJogar: (id: string, continuar?: boolean
           </li>
         ))}
       </ul>
+
+      <CartaoConvite />
 
       <footer className="rodape">Jogaí · jogos de palavras e conhecimento</footer>
     </main>

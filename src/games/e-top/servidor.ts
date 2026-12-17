@@ -3,7 +3,7 @@ import { MAX_JOGADORES, MIN_JOGADORES } from '../../plataforma/online/protocolo'
 import { criarRng } from '../../plataforma/rng'
 import { BANCO } from './banco'
 import { jogadaBot, reacaoBot } from './bots'
-import { aplicar, criarPartida, NOMES_BOTS, podemContestar } from './motor'
+import { aplicar, criarPartida, esperadosNaCarta, NOMES_BOTS, podemContestar } from './motor'
 import type { Acao, Estado, NivelBot } from './types'
 import { visaoDe } from './visao'
 
@@ -11,8 +11,8 @@ import { visaoDe } from './visao'
 export const MS_PALPITAR = 30_000
 /** Janela do "Não é top!" na sala: um pouco maior que no solo, por causa da demora da internet. */
 export const MS_JANELA = 5_000
-/** Pausa no fim da rodada antes da próxima carta entrar sozinha. */
-export const MS_PROXIMA = 8_000
+/** Limite para ver a carta revelada: só para alguém distraído não travar a sala. */
+export const MS_PROXIMA = 60_000
 export const MAX_BOTS = 3
 
 const TEXTO_MAX = 60
@@ -47,7 +47,8 @@ function acaoValida(a: unknown, jogador: number, servidor: boolean): Acao | null
   }
   if (x.tipo === 'passar') return { tipo: 'passar', jogador }
   if (x.tipo === 'contestar') return { tipo: 'contestar', jogador }
-  if (x.tipo === 'proxima') return { tipo: 'proxima' }
+  // o toque de uma pessoa só diz que ela terminou; quem vira a carta é o servidor
+  if (x.tipo === 'proxima') return servidor ? { tipo: 'proxima' } : { tipo: 'pronto', jogador }
   // só o servidor fecha a janela de contestação
   if (x.tipo === 'aceitar' && servidor) return { tipo: 'aceitar' }
   return null
@@ -92,7 +93,7 @@ export const etopServidor: JogoServidor<Estado> = {
 
   agenda(e): Agenda | null {
     if (e.vencedor !== null || e.fase === 'fim') return null
-    if (e.fase === 'fimRodada') return { jogador: null, tipo: 'proxima', ms: MS_PROXIMA }
+    if (e.fase === 'fimRodada') return { jogador: null, tipo: 'proxima', ms: MS_PROXIMA, chave: `fim-${e.rodada}` }
     if (e.fase === 'contestar') {
       const bot = botQueContesta(e)
       return bot ? { jogador: bot.i, tipo: 'bot', ms: bot.ms } : { jogador: null, tipo: 'proxima', ms: MS_JANELA }
@@ -108,6 +109,12 @@ export const etopServidor: JogoServidor<Estado> = {
     if (a.tipo === 'bot') return jogadaBot(e, i, rng)
     // tempo esgotado: passa a vez (sem perder coração)
     return { tipo: 'passar', jogador: i }
+  },
+
+  semEspera(e, presentes): Acao | null {
+    if (e.fase !== 'fimRodada') return null
+    const esperados = esperadosNaCarta(e, presentes)
+    return esperados.length > 0 && esperados.every((i) => e.prontos?.includes(i)) ? { tipo: 'proxima' } : null
   },
 
   usadas: (e) => e.usadas,

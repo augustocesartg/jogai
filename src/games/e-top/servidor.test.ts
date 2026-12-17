@@ -56,8 +56,51 @@ describe('etopServidor (contrato da sala online)', () => {
     e = j.aplicar(e, j.automatico(e, j.agenda(e)!, rng), -1, rng)!
     e = j.aplicar(e, { tipo: 'passar' }, e.vez, rng)!
     expect(e.fase).toBe('fimRodada')
-    expect(j.agenda(e)).toEqual({ jogador: null, tipo: 'proxima', ms: MS_PROXIMA })
+    expect(j.agenda(e)).toEqual({ jogador: null, tipo: 'proxima', ms: MS_PROXIMA, chave: 'fim-1' })
     expect(j.aplicar(e, j.automatico(e, j.agenda(e)!, rng), -1, rng)!.fase).toBe('palpitar')
+  })
+
+  describe('próxima carta: espera todo mundo terminar de ver', () => {
+    const fimDeRodada = (nomes = ['Ana', 'Beto', 'Caio'], opcoes: unknown = { bots: 0 }) => {
+      let e = criar(nomes, opcoes)
+      while (e.fase === 'palpitar') e = j.aplicar(e, { tipo: 'passar' }, e.vez, rng)!
+      return e
+    }
+    const toca = (e: Estado, i: number) => j.aplicar(e, { tipo: 'proxima' }, i, rng)!
+
+    it('o toque de um não vira a carta dos outros, e repetir não muda nada', () => {
+      let e = toca(fimDeRodada(), 1)
+      expect(e.fase).toBe('fimRodada')
+      expect(e.prontos).toEqual([1])
+      expect(j.aplicar(e, { tipo: 'proxima' }, 1, rng)).toBeNull()
+      expect(j.semEspera!(e, [0, 1, 2])).toBeNull()
+      e = toca(toca(e, 0), 2)
+      expect(j.semEspera!(e, [0, 1, 2])).toEqual({ tipo: 'proxima' })
+      e = j.aplicar(e, { tipo: 'proxima' }, -1, rng)!
+      expect(e.fase).toBe('palpitar')
+      expect(e.prontos).toEqual([])
+    })
+
+    it('não espera quem caiu, quem já foi eliminado nem bot', () => {
+      let e = fimDeRodada(['Ana', 'Beto', 'Caio'], { bots: 1 })
+      e = { ...e, jogadores: e.jogadores.map((x, i) => (i === 2 ? { ...x, vidas: 0 } : x)) }
+      e = toca(e, 0)
+      expect(j.semEspera!(e, [0, 1, 2])).toBeNull()
+      expect(j.semEspera!(e, [0, 2])).toEqual({ tipo: 'proxima' })
+    })
+
+    it('se só eliminados assistem, a carta espera por eles; sem ninguém, não anda', () => {
+      let e = fimDeRodada(['Ana', 'Beto'], { bots: 2 })
+      e = { ...e, jogadores: e.jogadores.map((x) => (x.bot ? x : { ...x, vidas: 0 })) }
+      expect(j.semEspera!(e, [0])).toBeNull()
+      expect(j.semEspera!(e, [])).toBeNull()
+      expect(j.semEspera!(toca(e, 0), [0])).toEqual({ tipo: 'proxima' })
+    })
+
+    it('o prazo é o mesmo enquanto a espera é a mesma', () => {
+      const e = fimDeRodada()
+      expect(j.agenda(toca(e, 0))!.chave).toBe(j.agenda(e)!.chave)
+    })
   })
 
   it('a agenda é a mesma se recalculada (a reação dos bots não sorteia de novo)', () => {

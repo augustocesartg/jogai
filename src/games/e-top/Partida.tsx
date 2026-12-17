@@ -9,6 +9,7 @@ import { useVoltar } from '../../plataforma/voltar'
 import { BANCO } from './banco'
 import { jogadaBot, reacaoBot } from './bots'
 import { aplicar, criarPartida, janelaDe, NOMES_BOTS, podemContestar, type ConfigJogador } from './motor'
+import { pularAteOFim } from './pular'
 import { gravarVistas, lerVistas, type ConfigETop } from './progresso'
 import { TelaPartida } from './TelaPartida'
 import type { Acao, Estado } from './types'
@@ -55,6 +56,12 @@ export function Partida({ config, retomar, onNova, onConfig }: Props) {
     [rng],
   )
 
+  const pular = () => {
+    const fim = pularAteOFim(estadoRef.current, BANCO, rng)
+    estadoRef.current = fim
+    setEstado(fim)
+  }
+
   const usadas = estado.usadas.join('|')
   useEffect(() => {
     gravarVistas(usadas ? usadas.split('|') : [])
@@ -78,9 +85,6 @@ export function Partida({ config, retomar, onNova, onConfig }: Props) {
         .sort((a, b) => a.ms - b.ms)[0]
       if (primeiro) timers.push(setTimeout(() => executar({ tipo: 'contestar', jogador: primeiro.i }), primeiro.ms))
       else timers.push(setTimeout(() => executar({ tipo: 'aceitar' }), janela))
-    } else if (estado.fase === 'fimRodada' && estado.jogadores[0].vidas === 0) {
-      // você está fora: a partida segue sozinha até o fim
-      timers.push(setTimeout(() => executar({ tipo: 'proxima' }), 3500))
     }
     return () => timers.forEach(clearTimeout)
   }, [estado, rng, executar, ativo, fator])
@@ -98,7 +102,7 @@ export function Partida({ config, retomar, onNova, onConfig }: Props) {
   const janela = useMemo(() => (podemContestar(estado).includes(0) ? janelaDe(estado) * fator : janelaDe(estado)), [estado, fator])
   return (
     <>
-      <TelaPartida estado={estado} eu={0} janelaMs={janela} chaveJanela={voltas} agir={executar} onNova={onNova} onSair={sair} />
+      <TelaPartida estado={estado} eu={0} janelaMs={janela} chaveJanela={voltas} agir={executar} onPular={pular} onNova={onNova} onSair={sair} />
       {confirmarSaida && (
         <Confirmar
           titulo="Sair da partida?"

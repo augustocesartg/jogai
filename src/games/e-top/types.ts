@@ -75,6 +75,8 @@ export interface Estado {
   eventos: Evento[]
   historico: string[]
   seq: number
+  /** no fim da rodada online: quem já terminou de ver a carta */
+  prontos?: number[]
 }
 
 export type Acao =
@@ -83,6 +85,8 @@ export type Acao =
   | { tipo: 'contestar'; jogador: number }
   /** a janela de contestação acabou sem ninguém contestar */
   | { tipo: 'aceitar' }
+  /** terminei de ver a carta revelada (sala online) */
+  | { tipo: 'pronto'; jogador: number }
   | { tipo: 'proxima' }
 
 export const VIDAS = 4

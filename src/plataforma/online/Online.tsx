@@ -262,6 +262,7 @@ function Espera({ codigo, nome, jogoDoMenu, onSair, onInicio }: { codigo: string
         <jogo.Partida
           visao={sala.visao}
           eu={sala.eu}
+          presentes={sala.jogadores.flatMap((j, i) => (j.conectado ? [i] : []))}
           fimEm={fimEm}
           agir={(acao) => enviar({ t: 'agir', acao })}
           onNova={souAnfitriao ? () => enviar({ t: 'revanche' }) : null}

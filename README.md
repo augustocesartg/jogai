@@ -136,6 +136,7 @@ O repositório está conectado ao Cloudflare: um push na branch `main` dispara o
 - `public/sw.js`: service worker. Na instalação guarda a página e todos os arquivos do build (lista `precache.json`, gerada pelo plugin em `vite.config.ts`), inclusive os pedaços de cada jogo carregados sob demanda; depois responde do cache e atualiza em segundo plano (stale-while-revalidate). Os scripts de módulo exigem `ignoreVary` na busca no cache, não remova.
 - Se uma atualização não aparecer nos aparelhos, incremente `CACHE` em `public/sw.js`.
 - Para regenerar os ícones PNG: `swift design/gerar-icones.swift` (só no macOS).
+- Imagem da prévia do link (WhatsApp): `swift design/gerar-compartilhar.swift`. O endereço dela em `index.html` é absoluto: troque se o site mudar de domínio.
 
 ## Perguntaí
 Segundo jogo, adaptação própria das regras de um jogo de tabuleiro de perguntas (nome, perguntas e visual próprios). Dá para jogar sozinho contra 1 a 5 bots (offline) ou online com amigos, em salas por link com bots completando a sala.
@@ -178,6 +179,7 @@ Salas por link, para 2 a 6 jogadores (humanos e bots). Criar sala gera um códig
 - **Bots:** jogam no servidor, com a mesma lógica do modo solo (`bots.ts`).
 - **Tempo de vez:** 30 s para escolher e 30 s para palpitar; esgotado, o servidor escolhe um número ao acaso ou passa. Quem caiu na própria vez joga sozinho depois de 5 s. A próxima rodada começa sozinha após 20 s. Se ninguém estiver conectado, a partida pausa até alguém voltar.
 - **Entrada e saída:** quem sai no meio da partida volta pelo link e mantém o lugar; novos jogadores não entram depois do início. No fim, o anfitrião (ou qualquer jogador, se ele sumiu) volta todos à sala.
+- **Fim da rodada no É top:** a próxima carta entra quando todos os conectados que ainda jogam tocarem (`semEspera` no contrato do jogo), ou em 60 s. O toque de um não reinicia o prazo (`chave` da agenda).
 - **Cartas:** ao entrar, cada aparelho envia a lista de cartas que já viu; ao iniciar, o servidor une as listas de todos os jogadores (`vistas.ts`) e sorteia só entre as que ninguém viu. Ao fim de cada rodada o servidor envia o id da carta (junto com a resposta) e o aparelho a grava na mesma lista do modo solo.
 - **Armazenamento:** salas ficam em Durable Objects (SQLite, plano gratuito) e somem após 6 h sem ninguém conectado.
 

@@ -9,7 +9,7 @@ import { ChuvaAdesivos } from '../../components/ChuvaAdesivos'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Mascote } from '../../components/Mascote'
 import { normalizarPalpite } from '../adivinhai/palpite'
-import { jaDito, podemContestar } from './motor'
+import { esperadosNaCarta, jaDito, podemContestar } from './motor'
 import { tocar, type Som } from './sons'
 import type { Acao, Estado } from './types'
 
@@ -108,11 +108,15 @@ interface Props {
   rotuloSair?: string
   /** conteúdo a mais no fim da tela (na sala online, a lista de quem está conectado) */
   extra?: ReactNode
-  /** na sala online: instante (relógio local) em que a próxima carta entra sozinha */
+  /** na sala online: instante (relógio local) em que a próxima carta entra de qualquer jeito */
   proximaEm?: number | null
+  /** na sala online: índices de quem está conectado; a próxima carta espera todos eles */
+  presentes?: number[]
+  /** contra bots: quem já está fora pode ir direto para o resultado */
+  onPular?: () => void
 }
 
-export function TelaPartida({ estado: e, eu, janelaMs, chaveJanela = 0, agir, onNova, esperaNova, onSair, rotuloSair = '← Sair', extra, proximaEm }: Props) {
+export function TelaPartida({ estado: e, eu, janelaMs, chaveJanela = 0, agir, onNova, esperaNova, onSair, rotuloSair = '← Sair', extra, proximaEm, presentes, onPular }: Props) {
   const [resumoFechado, setResumoFechado] = useState(false)
   const [avisos, setAvisos] = useState<Aviso[]>([])
   const contadorAviso = useRef(0)
@@ -271,16 +275,20 @@ export function TelaPartida({ estado: e, eu, janelaMs, chaveJanela = 0, agir, on
             )}
             <small className="et-fonte">Fonte: {e.carta.fonte}</small>
             {e.fase === 'fimRodada' &&
-              (estouFora ? (
-                <p className="adv-espera">Você está fora. A partida segue sozinha…</p>
+              (presentes ? (
+                <ProximaOnline key={e.rodada} estado={e} eu={eu} presentes={presentes} ate={proximaEm ?? null} onPronto={() => agir({ tipo: 'proxima' })} />
               ) : (
-                <BotaoProxima proximaEm={proximaEm ?? null} onClick={() => agir({ tipo: 'proxima' })} />
+                <div className="et-seguir">
+                  {estouFora && <p>Você está fora, mas pode assistir.</p>}
+                  <button className="primario" onClick={() => agir({ tipo: 'proxima' })}>Próxima carta</button>
+                  {estouFora && onPular && <button className="secundario" onClick={onPular}>Ir para o resultado</button>}
+                </div>
               ))}
           </>
         )}
       </section>
 
-      {estouFora && e.vencedor === null && <p className="et-obs">Sem corações, você está fora. Dá para assistir até o fim ou sair.</p>}
+      {estouFora && e.vencedor === null && !fimDaRodada && <p className="et-obs">Sem corações, você está fora. Dá para assistir até o fim ou sair.</p>}
 
       <section className="adv-historico">
         <h3>Últimas jogadas</h3>
@@ -384,30 +392,48 @@ function FormPalpite({ estado, onPalpite, onPassar }: { estado: Estado; onPalpit
   )
 }
 
-/** "Próxima carta"; na sala online mostra quanto falta para ela entrar sozinha */
-function BotaoProxima({ proximaEm, onClick }: { proximaEm: number | null; onClick: () => void }) {
-  const [agora, setAgora] = useState(() => Date.now())
+/** a contagem só aparece no finzinho, para não apressar quem está lendo */
+const MS_AVISO = 10_000
+
+/** Sala online: cada um toca quando terminar de ver a carta, e a próxima entra quando todos tocarem. */
+function ProximaOnline({ estado: e, eu, presentes, ate, onPronto }: { estado: Estado; eu: number; presentes: number[]; ate: number | null; onPronto: () => void }) {
+  const [resta, setResta] = useState<number | null>(null)
   useEffect(() => {
-    if (proximaEm === null) return
-    const t = setInterval(() => setAgora(Date.now()), 250)
+    if (ate === null) return
+    const t = setInterval(() => setResta(Math.max(0, ate - Date.now())), 250)
     return () => clearInterval(t)
-  }, [proximaEm])
-  const resta = proximaEm === null ? 0 : Math.max(0, proximaEm - agora)
+  }, [ate])
+  const esperados = esperadosNaCarta(e, presentes)
+  const pronto = (i: number) => e.prontos?.includes(i) ?? false
+  const faltam = esperados.filter((i) => !pronto(i))
+  const segundos = ate !== null && resta !== null && resta <= MS_AVISO ? Math.ceil(resta / 1000) : null
+
   return (
-    <button className="primario et-proxima" onClick={onClick}>
-      Próxima carta
-      {proximaEm !== null && (
+    <div className="et-seguir">
+      {esperados.length > 1 && (
         <>
-          {' · '}
-          {Math.ceil(resta / 1000)}s
-          <BarraProxima key={proximaEm} ate={proximaEm} />
+          <p><strong>{esperados.length - faltam.length} de {esperados.length} prontos</strong></p>
+          <ul className="et-prontos">
+            {esperados.map((i) => (
+              <li key={i} className={pronto(i) ? 'pronto' : ''}>
+                {i === eu ? 'Você' : e.jogadores[i].nome}
+                {pronto(i) && <IconCheck size={14} aria-label="pronto" />}
+              </li>
+            ))}
+          </ul>
         </>
       )}
-    </button>
+      {!esperados.includes(eu) ? (
+        <p>Você está fora. A próxima carta entra quando quem está jogando terminar de ver esta.</p>
+      ) : pronto(eu) ? (
+        <p>{faltam.length === 1 ? `Esperando ${e.jogadores[faltam[0]].nome}…` : 'Esperando os outros…'}</p>
+      ) : (
+        <>
+          <button className="primario" onClick={onPronto}>Próxima carta</button>
+          {esperados.length > 1 && <small>Entra quando todos tocarem</small>}
+        </>
+      )}
+      {segundos !== null && <p className="et-contagem" aria-hidden="true">A próxima carta entra em {segundos}s</p>}
+    </div>
   )
-}
-
-function BarraProxima({ ate }: { ate: number }) {
-  const [ms] = useState(() => Math.max(0, ate - Date.now()))
-  return <span className="et-proxima-barra" style={{ animationDuration: `${ms}ms` }} aria-hidden="true" />
 }

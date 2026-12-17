@@ -64,7 +64,7 @@ export function Lobby({ humanos, onIniciar }: PropsLobby) {
   )
 }
 
-export function PartidaOnline({ visao, eu, fimEm, agir, onNova, esperaNova, onSair, rotuloSair, extra }: PropsPartidaOnline) {
+export function PartidaOnline({ visao, eu, presentes, fimEm, agir, onNova, esperaNova, onSair, rotuloSair, extra }: PropsPartidaOnline) {
   const v = visao as Visao
   // a carta da rodada entra na memória do aparelho, junto com as do modo solo
   const cartaId = v.carta.id
@@ -75,6 +75,7 @@ export function PartidaOnline({ visao, eu, fimEm, agir, onNova, esperaNova, onSa
     <TelaPartida
       estado={v}
       eu={eu}
+      presentes={presentes}
       janelaMs={MS_JANELA}
       agir={(a: Acao) => agir(a)}
       onNova={onNova}

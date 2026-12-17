@@ -14,6 +14,8 @@ export interface Agenda {
   tipo: 'bot' | 'humano' | 'proxima'
   /** espera em ms até a jogada automática; se omitido, vale o padrão da sala para esse tipo */
   ms?: number
+  /** mesma chave = mesma espera: o prazo já marcado continua valendo em vez de recomeçar */
+  chave?: string
 }
 
 export interface JogoServidor<E> {
@@ -32,6 +34,11 @@ export interface JogoServidor<E> {
   agenda(e: E): Agenda | null
   /** Ação do servidor quando o prazo chega (jogada do bot, tempo esgotado ou próxima etapa). */
   automatico(e: E, a: Agenda, rng: Rng): unknown
+  /**
+   * Para esperas que dependem de várias pessoas: com estes jogadores conectados, ainda falta alguém?
+   * Devolve a ação do servidor quando ninguém mais é esperado, ou null para continuar esperando.
+   */
+  semEspera?(e: E, presentes: number[]): unknown
   /** Ids do que já saiu (cartas, perguntas), para não repetir entre partidas. */
   usadas(e: E): string[]
 }
@@ -45,6 +52,8 @@ export interface PropsLobby {
 export interface PropsPartidaOnline {
   visao: unknown
   eu: number
+  /** índices dos jogadores humanos conectados agora */
+  presentes: number[]
   /** instante (relógio local) em que o servidor joga sozinho; null se não há prazo */
   fimEm: number | null
   agir: (acao: unknown) => void

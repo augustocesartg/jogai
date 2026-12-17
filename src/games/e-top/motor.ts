@@ -201,6 +201,16 @@ export function janelaDe(e: Estado, eu = 0): number {
   return podemContestar(e).includes(eu) ? 4000 : 2200
 }
 
+/**
+ * Na sala online, de quem a próxima carta depende: quem ainda joga e está conectado.
+ * Se só sobrou gente eliminada assistindo, depende dela.
+ */
+export function esperadosNaCarta(e: Estado, presentes: number[]): number[] {
+  const humanos = presentes.filter((i) => e.jogadores[i] && e.jogadores[i].bot === null)
+  const jogando = humanos.filter((i) => e.jogadores[i].vidas > 0)
+  return jogando.length > 0 ? jogando : humanos
+}
+
 export function aplicar(e: Estado, a: Acao, banco: CategoriaTop[], rng: Rng): Estado {
   if (e.vencedor !== null && a.tipo !== 'proxima') return e
 
@@ -260,6 +270,13 @@ export function aplicar(e: Estado, a: Acao, banco: CategoriaTop[], rng: Rng): Es
     return n
   }
 
+  if (a.tipo === 'pronto') {
+    const prontos = e.prontos ?? []
+    if (e.fase !== 'fimRodada' || !e.jogadores[a.jogador] || prontos.includes(a.jogador)) return e
+    // não mexe em `seq`: nada aconteceu no jogo, então a tela não repete sons nem avisos
+    return { ...clonar(e), prontos: [...prontos, a.jogador] }
+  }
+
   // próxima carta
   if (e.fase !== 'fimRodada') return e
   const n = clonar(e)
@@ -269,6 +286,7 @@ export function aplicar(e: Estado, a: Acao, banco: CategoriaTop[], rng: Rng): Es
   n.ativos = vivos(n)
   n.ditos = []
   n.resultado = null
+  n.prontos = []
   n.vez = proximoEntre(n, ganhador, n.ativos)
   n.fase = 'palpitar'
   n.eventos.push({ tipo: 'rodada', numero: n.rodada } satisfies Evento)

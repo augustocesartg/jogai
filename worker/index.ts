@@ -25,7 +25,7 @@ interface Dados {
   jogadores: { id: string; nome: string }[]
   anfitriao: string
   /** partida em andamento: `slots[i]` é o id do jogador que joga como jogador `i` do jogo ('' = bot) */
-  partida: { estado: unknown; slots: string[]; prazo: number | null } | null
+  partida: { estado: unknown; slots: string[]; prazo: number | null; chave?: string } | null
   /** ids já vistos por cada jogador (enviados pelo aparelho dele), do mais antigo ao mais recente */
   vistas: Record<string, string[]>
   /** quando a sala é apagada se ninguém estiver conectado */
@@ -139,6 +139,12 @@ export class Sala extends DurableObject<Env> {
     return ids
   }
 
+  /** índices (no jogo) de quem está conectado */
+  private presentes(d: Dados, ignorar?: WebSocket) {
+    const on = this.conectados(ignorar)
+    return (d.partida?.slots ?? []).flatMap((id, i) => (id && on.has(id) ? [i] : []))
+  }
+
   private rng() {
     return criarRng(crypto.getRandomValues(new Uint32Array(1))[0])
   }
@@ -155,6 +161,9 @@ export class Sala extends DurableObject<Env> {
       p.prazo = null
       return
     }
+    // a mesma espera continua: um toque no meio não dá mais tempo a ninguém
+    if (agenda.chave && agenda.chave === p.chave && p.prazo !== null && p.prazo > Date.now()) return
+    p.chave = agenda.chave
     let espera: number
     if (agenda.tipo === 'proxima') espera = agenda.ms ?? TEMPO_PROXIMA_MS
     else if (agenda.tipo === 'bot') espera = agenda.ms ?? 1000 + Math.random() * 700
@@ -193,8 +202,10 @@ export class Sala extends DurableObject<Env> {
     const p = d.partida
     if (!p) return false
     const jogo = JOGOS[d.jogo]
-    const depois = jogo.aplicar(p.estado, acao, eu, this.rng())
+    let depois = jogo.aplicar(p.estado, acao, eu, this.rng())
     if (depois === null) return false
+    const seguir = jogo.semEspera?.(depois, this.presentes(d, ignorar))
+    if (seguir) depois = jogo.aplicar(depois, seguir, -1, this.rng()) ?? depois
     const antes = jogo.usadas(p.estado)
     p.estado = depois
     const agora = jogo.usadas(depois)
@@ -328,6 +339,9 @@ export class Sala extends DurableObject<Env> {
         this.definirPrazo(d, ws)
         await this.salvar(d)
       }
+      // só faltava quem caiu: a partida segue
+      const seguir = JOGOS[d.jogo].semEspera?.(p.estado, this.presentes(d, ws))
+      if (seguir && (await this.jogar(d, seguir, -1, ws))) await this.salvar(d)
     }
     await this.transmitir(ws)
   }
