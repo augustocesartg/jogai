@@ -323,7 +323,7 @@ export function TelaPartida({ visao: e, eu, fimEm, agir, onNova, esperaNova, onS
         {e.jogadores.map((j, i) => (
           <li key={j.id} className={(e.vez === i && e.vencedor === null ? 'vez' : '') + (i === eu ? ' eu' : '')}>
             <span className="adv-ponto" style={{ background: j.cor }} />
-            <span className="pg-nome">{nomeNoPlacar(j.nome, i === eu)}{j.bot && <> <IconRobot className="bot" size={16} aria-label="bot" /></>}</span>
+            <span className="pg-nome">{nomeNoPlacar(j.nome, i === eu)}{j.bot && <> <IconRobot className="bot" size={16} aria-label="robô" /></>}</span>
             <span className="pg-grupo">
               <small className="pg-rotulo">Trilha</small>
               <Trilha posicao={j.trilha} />

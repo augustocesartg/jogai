@@ -42,7 +42,7 @@ export function Configuracao({ onJogar, onOnline, onSair, onContinuar, ondeParou
     setConfig(nova)
   }
   const nivel = NIVEIS.find((n) => n.id === config.nivel)?.nome ?? ''
-  const resumo = (config.bots === 0 ? 'Só você e o Mediador' : `${config.bots} ${config.bots === 1 ? 'bot' : 'bots'}`) + ` · ${nivel}`
+  const resumo = (config.bots === 0 ? 'Só você e o Mediador' : `${config.bots} ${config.bots === 1 ? 'robô' : 'robôs'}`) + ` · ${nivel}`
 
   function jogar() {
     const final = { ...config, nome: nomeParaJogar() }
@@ -71,13 +71,13 @@ export function Configuracao({ onJogar, onOnline, onSair, onContinuar, ondeParou
         <CampoNome />
 
         <div className="adv-campo">
-          <span>Adversários (bots)</span>
+          <span>Adversários (robôs)</span>
           <div className="adv-stepper">
-            <button onClick={() => atualizar({ bots: Math.max(0, config.bots - 1) })} aria-label="Menos um bot" disabled={config.bots === 0}>−</button>
+            <button onClick={() => atualizar({ bots: Math.max(0, config.bots - 1) })} aria-label="Menos um robô" disabled={config.bots === 0}>−</button>
             <b>{config.bots}</b>
-            <button onClick={() => atualizar({ bots: Math.min(5, config.bots + 1) })} aria-label="Mais um bot" disabled={config.bots === 5}>+</button>
+            <button onClick={() => atualizar({ bots: Math.min(5, config.bots + 1) })} aria-label="Mais um robô" disabled={config.bots === 5}>+</button>
           </div>
-          {config.bots === 0 && <small>Sem bots, é você contra o Mediador.</small>}
+          {config.bots === 0 ? <small>Sem robôs, é você contra o Mediador.</small> : <small>Robôs são jogadores do próprio app. Eles jogam sozinhos.</small>}
         </div>
 
         <div className="adv-campo">
@@ -94,7 +94,7 @@ export function Configuracao({ onJogar, onOnline, onSair, onContinuar, ondeParou
               </button>
             ))}
           </div>
-          <small>Define a força dos bots e o quão difíceis são as cartas sorteadas.</small>
+          <small>Define a força dos robôs e o quão difíceis são as cartas sorteadas.</small>
         </div>
       </Ajustes>
 

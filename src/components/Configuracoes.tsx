@@ -72,7 +72,7 @@ export function Configuracoes({ onSair }: { onSair: () => void }) {
             <IconClockPlus size={22} aria-hidden="true" />
             <span>
               Mais tempo para reagir
-              <small>Dobra o tempo do “Não é top!” contra bots</small>
+              <small>Dobra o tempo do “Não é top!” contra robôs</small>
             </span>
             <i className={'interruptor fim' + (tempo ? ' ligado' : '')} aria-hidden="true" />
           </button>
@@ -110,7 +110,7 @@ export function Configuracoes({ onSair }: { onSair: () => void }) {
       )}
       {aberta === 'sobre' && (
         <Janela titulo="Sobre o Jogaí" onFechar={() => setAberta(null)}>
-          <p>Jogos de palavras e conhecimento para jogar sozinho, contra bots ou com amigos. Sem cadastro e sem anúncios.</p>
+          <p>Jogos de palavras e conhecimento para jogar sozinho, contra robôs ou com amigos. Sem cadastro e sem anúncios.</p>
           <p className="janela-fonte">
             Fatos do “Neste dia”: Wikipédia em português. Fontes de cada lista do É top aparecem no fim da rodada. Ícones: Tabler Icons.
             Letras: Fredoka e Nunito.

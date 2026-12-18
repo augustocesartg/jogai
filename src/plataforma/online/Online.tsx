@@ -249,7 +249,7 @@ function Espera({ codigo, nome, jogoDoMenu, onSair, onInicio }: { codigo: string
         ) : (
           <button className="primario adv-jogar" onClick={onSair}>Criar ou entrar em outra sala</button>
         )}
-        <button className="secundario" onClick={onInicio}>{jogoDoMenu ? 'Jogar contra bots' : 'Voltar ao início'}</button>
+        <button className="secundario" onClick={onInicio}>{jogoDoMenu ? 'Jogar contra robôs' : 'Voltar ao início'}</button>
       </ErroDeSala>
     )
   }

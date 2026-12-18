@@ -33,17 +33,17 @@ export function Lobby({ humanos, onIniciar }: PropsLobby) {
         </div>
       </div>
       <div className="adv-campo">
-        <span>Bots para completar a sala</span>
+        <span>Robôs para completar a sala</span>
         <div className="adv-stepper">
-          <button onClick={() => setBots(Math.max(0, botsAtuais - 1))} aria-label="Menos um bot" disabled={botsAtuais === 0}>−</button>
+          <button onClick={() => setBots(Math.max(0, botsAtuais - 1))} aria-label="Menos um robô" disabled={botsAtuais === 0}>−</button>
           <b>{botsAtuais}</b>
-          <button onClick={() => setBots(Math.min(maxBots, botsAtuais + 1))} aria-label="Mais um bot" disabled={botsAtuais >= maxBots}>+</button>
+          <button onClick={() => setBots(Math.min(maxBots, botsAtuais + 1))} aria-label="Mais um robô" disabled={botsAtuais >= maxBots}>+</button>
         </div>
       </div>
       <button className="primario adv-jogar" disabled={!podeIniciar} onClick={() => onIniciar({ nivel, bots: botsAtuais })}>
         Iniciar partida
       </button>
-      {!podeIniciar && <small>Precisa de pelo menos {MIN_JOGADORES} jogadores (você pode completar com bots).</small>}
+      {!podeIniciar && <small>Precisa de pelo menos {MIN_JOGADORES} jogadores (você pode completar com robôs).</small>}
     </>
   )
 }

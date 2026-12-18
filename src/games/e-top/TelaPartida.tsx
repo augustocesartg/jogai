@@ -182,7 +182,7 @@ export function TelaPartida({ estado: e, eu, janelaMs, chaveJanela = 0, agir, on
             >
               <span className="pg-nome">
                 {nomeNoPlacar(j.nome, i === eu)}
-                {j.bot && <> <IconRobot className="bot" size={16} aria-label="bot" /></>}
+                {j.bot && <> <IconRobot className="bot" size={16} aria-label="robô" /></>}
                 {status && <small> · {status}</small>}
               </span>
               <Coracoes vidas={j.vidas} compacto={e.jogadores.length > 5} />

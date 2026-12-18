@@ -10,9 +10,9 @@ export const NOME: Record<string, string> = {
 }
 
 export const FRASE: Record<string, string> = {
-  etop: 'Acerte o Top 10 ou blefe sem ser pego. Contra bots ou online',
-  adivinhai: 'Descubra com o mínimo de pistas. Contra bots ou online',
-  perguntai: 'Gire a roleta e junte as fichas. Contra bots ou online',
+  etop: 'Acerte o Top 10 ou blefe sem ser pego. Contra robôs ou online',
+  adivinhai: 'Descubra com o mínimo de pistas. Contra robôs ou online',
+  perguntai: 'Gire a roleta e junte as fichas. Contra robôs ou online',
   cruzadas: 'História, artes, ciência e geografia',
 }
 

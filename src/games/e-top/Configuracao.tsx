@@ -71,16 +71,17 @@ export function Configuracao({ onJogar, onOnline, onSair, onContinuar, ondeParou
         </div>
       </div>
 
-      <Ajustes haSalva={!!onContinuar} resumo={`${config.bots} ${config.bots === 1 ? 'bot' : 'bots'} · ${nivel} · ${config.cartas} cartas`}>
+      <Ajustes haSalva={!!onContinuar} resumo={`${config.bots} ${config.bots === 1 ? 'robô' : 'robôs'} · ${nivel} · ${config.cartas} cartas`}>
         <CampoNome />
 
         <div className="adv-campo">
-          <span>Adversários (bots)</span>
+          <span>Adversários (robôs)</span>
           <div className="adv-stepper">
-            <button onClick={() => atualizar({ bots: Math.max(1, config.bots - 1) })} aria-label="Menos um bot" disabled={config.bots === 1}>−</button>
+            <button onClick={() => atualizar({ bots: Math.max(1, config.bots - 1) })} aria-label="Menos um robô" disabled={config.bots === 1}>−</button>
             <b>{config.bots}</b>
-            <button onClick={() => atualizar({ bots: Math.min(9, config.bots + 1) })} aria-label="Mais um bot" disabled={config.bots === 9}>+</button>
+            <button onClick={() => atualizar({ bots: Math.min(9, config.bots + 1) })} aria-label="Mais um robô" disabled={config.bots === 9}>+</button>
           </div>
+          <small>Robôs são jogadores do próprio app. Eles jogam sozinhos.</small>
         </div>
 
         <div className="adv-campo">
@@ -92,7 +93,7 @@ export function Configuracao({ onJogar, onOnline, onSair, onContinuar, ondeParou
               </button>
             ))}
           </div>
-          <small>Quanto os bots sabem de cada lista e o quanto desconfiam dos seus palpites.</small>
+          <small>Quanto os robôs sabem de cada lista e o quanto desconfiam dos seus palpites.</small>
         </div>
 
         <div className="adv-campo">

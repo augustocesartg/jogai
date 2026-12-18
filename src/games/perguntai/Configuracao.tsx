@@ -72,16 +72,17 @@ export function Configuracao({ onJogar, onOnline, onSair, onContinuar, ondeParou
         </div>
       </div>
 
-      <Ajustes haSalva={!!onContinuar} resumo={`${config.bots} ${config.bots === 1 ? 'bot' : 'bots'} · ${nivel} · ${config.fichas} fichas`}>
+      <Ajustes haSalva={!!onContinuar} resumo={`${config.bots} ${config.bots === 1 ? 'robô' : 'robôs'} · ${nivel} · ${config.fichas} fichas`}>
         <CampoNome />
 
         <div className="adv-campo">
-          <span>Adversários (bots)</span>
+          <span>Adversários (robôs)</span>
           <div className="adv-stepper">
-            <button onClick={() => atualizar({ bots: Math.max(1, config.bots - 1) })} aria-label="Menos um bot" disabled={config.bots === 1}>−</button>
+            <button onClick={() => atualizar({ bots: Math.max(1, config.bots - 1) })} aria-label="Menos um robô" disabled={config.bots === 1}>−</button>
             <b>{config.bots}</b>
-            <button onClick={() => atualizar({ bots: Math.min(5, config.bots + 1) })} aria-label="Mais um bot" disabled={config.bots === 5}>+</button>
+            <button onClick={() => atualizar({ bots: Math.min(5, config.bots + 1) })} aria-label="Mais um robô" disabled={config.bots === 5}>+</button>
           </div>
+          <small>Robôs são jogadores do próprio app. Eles jogam sozinhos.</small>
           {config.bots >= 2 && <small>Com 3 ou mais jogadores, quem chega à Coroa pode desafiar alguém para um duelo.</small>}
         </div>
 
@@ -94,7 +95,7 @@ export function Configuracao({ onJogar, onOnline, onSair, onContinuar, ondeParou
               </button>
             ))}
           </div>
-          <small>Define a força dos bots e o quão difíceis são as perguntas.</small>
+          <small>Define a força dos robôs e o quão difíceis são as perguntas.</small>
         </div>
 
         <div className="adv-campo">

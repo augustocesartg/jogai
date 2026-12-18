@@ -27,16 +27,16 @@ export function Lobby({ humanos, onIniciar }: PropsLobby) {
   return (
     <>
       <div className="adv-campo">
-        <span>Completar com bots</span>
+        <span>Completar com robôs</span>
         <div className="adv-stepper">
-          <button onClick={() => setBots(Math.max(0, bots - 1))} aria-label="Menos um bot" disabled={bots === 0}>−</button>
+          <button onClick={() => setBots(Math.max(0, bots - 1))} aria-label="Menos um robô" disabled={bots === 0}>−</button>
           <b>{bots}</b>
-          <button onClick={() => setBots(Math.min(MAX_BOTS, bots + 1))} aria-label="Mais um bot" disabled={bots >= MAX_BOTS}>+</button>
+          <button onClick={() => setBots(Math.min(MAX_BOTS, bots + 1))} aria-label="Mais um robô" disabled={bots >= MAX_BOTS}>+</button>
         </div>
       </div>
       {bots > 0 && (
         <div className="adv-campo">
-          <span>Nível dos bots</span>
+          <span>Nível dos robôs</span>
           <div className="chips">
             {NIVEIS.map((n) => (
               <button key={n.id} className={'chip' + (nivel === n.id ? ' ativo' : '')} aria-pressed={nivel === n.id} onClick={() => setNivel(n.id)}>
@@ -59,7 +59,7 @@ export function Lobby({ humanos, onIniciar }: PropsLobby) {
       <button className="primario adv-jogar" disabled={!podeIniciar} onClick={() => onIniciar({ bots, nivel, cartas })}>
         Começar partida
       </button>
-      {!podeIniciar && <small>Precisa de pelo menos {MIN_JOGADORES} jogadores (você pode completar com bots).</small>}
+      {!podeIniciar && <small>Precisa de pelo menos {MIN_JOGADORES} jogadores (você pode completar com robôs).</small>}
     </>
   )
 }

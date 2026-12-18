@@ -162,7 +162,7 @@ export function TelaPartida({ visao: estado, eu, fimEm, agir, onNova, esperaNova
         {estado.jogadores.map((j, i) => (
           <li key={`${j.id}:${j.pos}`} className={(r.vez === i && r.fase !== 'fim' ? 'vez' : '') + (j.pos > 0 ? ' pulso' : '')}>
             <span className="adv-ponto" style={{ background: j.cor }} />
-            {nomeNoPlacar(j.nome, i === eu)}{j.bot && <> <IconRobot className="bot" size={16} aria-label="bot" /></>} <b>{Math.min(j.pos, CASAS)}</b>
+            {nomeNoPlacar(j.nome, i === eu)}{j.bot && <> <IconRobot className="bot" size={16} aria-label="robô" /></>} <b>{Math.min(j.pos, CASAS)}</b>
           </li>
         ))}
         <li key={`mediador:${estado.mediador}`} className={'adv-mediador' + (estado.mediador > 0 ? ' pulso' : '')}>
